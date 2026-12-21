@@ -10258,7 +10258,7 @@ const UI = (() => {
   'use strict';
   const A = App, $ = A.$, qa = A.qa, CFG = A.CFG;
   const root = document.documentElement;
-  let raf = 0, slotSel = 'all', tryT = 0, form = {}, formDirty = false, qrMode = CFG.qr || 'wifi', forestSig = '', closetSig = '';
+  let raf = 0, slotSel = 'all', tryT = 0, form = {}, formDirty = false, qrMode = CFG.qr || 'wifi', qrPicked = false, forestSig = '', closetSig = '';
 
   function render() {
     if (raf) return;
@@ -10603,15 +10603,18 @@ const UI = (() => {
       .map(x => `<div class="dg"><small>${x[0]}</small>${x[1]}</div>`).join('');
     $('fwVer').textContent = `韌體 ${S.ver || '?'}${A.H.ok ? '' : '（舊版：部分統計不可用）'}`;
   }
+  // 放在網路上的試玩版（https 網址，不是雪糰的 192.168.x.x）：同學掃了直接打開這個網頁，不用連雪糰的 Wi-Fi
+  const PUBLIC = location.protocol === 'https:' && !/^(\d+\.){3}\d+$|^localhost$/.test(location.hostname);
   function renderQR() {
     const W = A.WIFI, wifiOk = W && W.ap && W.ssid;
-    const url = 'http://' + ((W && W.ip) || location.host || '192.168.4.1') + '/';
+    const url = PUBLIC ? location.href.split(/[?#]/)[0] : 'http://' + ((W && W.ip) || location.host || '192.168.4.1') + '/';
+    if (PUBLIC && !qrPicked) qrMode = 'url';   // 公開版一打開先顯示網址；自己點「連 Wi-Fi」還是看得到示範
     if (qrMode === 'wifi' && !wifiOk) qrMode = 'url';
     qa('#segQr button').forEach(b => b.classList.toggle('on', b.dataset.v === qrMode));
     qa('#segQr button')[0].disabled = !wifiOk;
     const text = qrMode === 'wifi' ? QR.wifi(W.ssid, W.pass) : url;
     try { $('qr').innerHTML = QR.svg(text, { ecl: 'H', logo: Bird.icon() }); } catch (e) { $('qr').textContent = 'QR 產生失敗'; }
-    $('qrCap').innerHTML = qrMode === 'wifi' ? `Wi-Fi <code>${A.esc(W.ssid)}</code>${W.pass ? `　密碼 <code>${A.esc(W.pass)}</code>` : ''}<br>連上後通常會自動跳出這個頁面` : `網址 <code>${A.esc(url)}</code><br>先連上同一個 Wi-Fi 再掃`;
+    $('qrCap').innerHTML = qrMode === 'wifi' ? `Wi-Fi <code>${A.esc(W.ssid)}</code>${W.pass ? `　密碼 <code>${A.esc(W.pass)}</code>` : ''}<br>連上後通常會自動跳出這個頁面` : `網址 <code>${A.esc(url)}</code><br>${PUBLIC ? '手機相機掃一下就能一起玩' : '先連上同一個 Wi-Fi 再掃'}`;
   }
   function bindMore() {
     $('steppers').addEventListener('click', e => { const b = e.target.closest('button'); if (b) step(b.dataset.k, +b.dataset.d); });
@@ -10636,7 +10639,7 @@ const UI = (() => {
     const seg = (id, key, fn) => { const el = $(id); const set = () => qa('button', el).forEach(b => b.classList.toggle('on', b.dataset.v === CFG[key])); set(); el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; CFG[key] = b.dataset.v; A.saveCfg(); set(); fn(b.dataset.v); SND.fx.tap(); }); };
     seg('segTheme', 'theme', v => { if (v) root.dataset.theme = v; else delete root.dataset.theme; });
     seg('segPhase', 'phase', v => { Scene.phase = v; Scene.update(A.S); renderTab(true); if (A.S) A.renderHome(); });
-    $('segQr').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; qrMode = CFG.qr = b.dataset.v; A.saveCfg(); renderQR(); });
+    $('segQr').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; qrMode = CFG.qr = b.dataset.v; qrPicked = true; A.saveCfg(); renderQR(); });
     $('qr').addEventListener('click', () => sheet(`<div style="background:#fff;padding:14px;border-radius:24px">${$('qr').innerHTML}</div><p class="qr-cap" style="margin-top:12px">${$('qrCap').innerHTML}</p>`));
     $('bPresent').addEventListener('click', present);
     $('bTour').addEventListener('click', () => tour());
