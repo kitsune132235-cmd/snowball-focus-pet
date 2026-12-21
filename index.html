@@ -132,6 +132,7 @@ h1 { --gap: calc(47vh + 56px); font-size: clamp(44px, min(7.7vw, calc((100vw - 2
 .rise.in-view { opacity: 1; transform: none; transition: opacity .8s var(--d, 0s), transform 1s var(--soft-out) var(--d, 0s); }
 .hint { text-align: center; font-size: 15px; line-height: 1.6; color: #45607b; }
 
+.dice2 { display: none; }
 .dist { margin-top: 26px; }
 .dist label { font-size: 17px; }
 .dist output { font-family: var(--disp); font-size: 40px; line-height: 1; padding: 0 4px; font-variant-numeric: tabular-nums; }
@@ -157,7 +158,7 @@ h1 { --gap: calc(47vh + 56px); font-size: clamp(44px, min(7.7vw, calc((100vw - 2
 .step button:hover { background: rgba(255, 255, 255, .12); }
 
 /* ---------- 手機 App：一支手機，四個畫面。電腦在右邊，手機版在文字上方、下半截淡掉 ---------- */
-.demo { position: absolute; inset: 0; z-index: 1; display: grid; justify-items: center; align-content: center; padding: 40px 0 0 38vw; pointer-events: none; visibility: hidden; will-change: transform; }
+.demo { position: absolute; inset: 0; z-index: 1; display: grid; justify-items: center; align-content: center; padding: 40px 0 0 38vw; pointer-events: none; transform: translate3d(0, 100vh, 0); will-change: transform; }
 .demo[hidden] { display: none; }
 .phone { box-sizing: content-box; position: relative; height: min(72vh, 720px); aspect-ratio: 375 / 812; border-radius: 54px; border: 9px solid #141f2e; background: #141f2e; overflow: hidden; pointer-events: auto; box-shadow: 0 0 0 1.5px #55657a, 0 40px 70px -24px rgba(28, 58, 92, .5); }
 .screens { display: flex; width: 400%; height: 100%; transform: translate3d(calc(var(--k, 0) * -25%), 0, 0); transition: transform .8s var(--soft-out); }
@@ -255,9 +256,11 @@ footer .in > p + p { padding-top: 8px; }
 @media (pointer: coarse), (max-width: 620px), (max-aspect-ratio: 1/1) {
   .film { padding-bottom: calc(100vh - 100svh); }
   .ch { height: 100vh; height: 100svh; }
-  .acts.auto .act.ch { transition: none; }
+  /* 文字層一直都在（只是透明），換章的瞬間不用臨時建立；看不到的不能點 */
+  .acts.auto .act.ch { visibility: visible; transition: none; }
+  .acts.auto .txt { opacity: 0; will-change: transform, opacity; }
+  .acts.auto .act:not([data-s="on"]) * { pointer-events: none !important; }
   .acts.auto .act:not(.inside) .txt > *, .acts.auto .act:not(.picked) .ihead > *, .acts.auto .act .ihead h2, .acts.auto .hero h1 span, .acts.auto .hero .intro > * { opacity: 1 !important; transform: none !important; transition: none !important; }
-  .acts.auto .act[data-s="on"] .txt { will-change: transform, opacity; }
 }
 @media (pointer: coarse) {
   html { scroll-snap-type: y mandatory; }
@@ -318,17 +321,19 @@ footer .in > p + p { padding-top: 8px; }
   .demo .btn { display: none; }
   .ch:not(.hero) .go { margin-top: 20px; }
   .spec { padding: 72px 0 40px; }
-  /* 場景卡片停在上面，底下選配件的時候一直看得到雪糰；外圈那層底色讓後面的內容乾淨地消失 */
-  .world { height: auto; margin: 0; padding: 88px 0 40px; }
+  /* 場景和選項排在同一個螢幕裡，邊選邊看得到雪糰 */
+  .world { height: auto; margin: 0; padding: 88px 0 44px; }
   .whead { position: static; padding: 0 var(--pad) 22px; max-width: none; }
   .scene[data-phase=night] .whead { color: inherit; }
   .sub, .whead p { font-size: 17px; line-height: 1.75; margin-top: 12px; }
-  .view { position: sticky; inset: auto; top: 78px; z-index: 2; height: clamp(250px, 45svh, 440px); margin: 0 12px; clip-path: none; border-radius: 30px; box-shadow: 0 0 0 12px var(--snow), 0 -8px 0 12px var(--snow); }
+  .view { position: relative; inset: auto; height: clamp(230px, calc(100svh - 392px), 460px); margin: 0 12px; clip-path: none; border-radius: 30px; }
+  .dice2 { display: block; position: absolute; right: 12px; top: 12px; z-index: 1; border: 0; border-radius: 99px; padding: 8px 16px; font-size: 15px; font-weight: 600; background: rgba(255, 255, 255, .9); color: var(--ink); cursor: pointer; }
+  .dice2:active { transform: scale(.96); }
   .land { height: 72%; }
   .orb { width: 52px; height: 52px; }
-  .scene .orb { top: 12%; }
+  .scene .orb { left: 20%; top: 12%; }
   .wbird { left: 50%; bottom: 8%; width: min(52vw, 29svh, 250px); }
-  .panel { position: static; width: auto; gap: 12px; padding: 24px 0 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; border-radius: 0; }
+  .panel { position: static; width: auto; gap: 11px; padding: 18px 0 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; border-radius: 0; }
   .panel .row, .thumbs { padding: 0 var(--pad); }
   .row button { padding: 7px 14px; font-size: 16px; }
   #phases { flex-wrap: nowrap; }
@@ -339,7 +344,7 @@ footer .in > p + p { padding-top: 8px; }
   .places, .thumbs { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-mask: linear-gradient(90deg, transparent, #000 var(--pad), #000 calc(100% - 40px), transparent); mask: linear-gradient(90deg, transparent, #000 var(--pad), #000 calc(100% - 40px), transparent); }
   .places::-webkit-scrollbar, .thumbs::-webkit-scrollbar, .tags::-webkit-scrollbar { display: none; }
   .thumbs { flex: none; overflow-y: hidden; grid-template-columns: none; grid-template-rows: repeat(2, 66px); grid-auto-flow: column; grid-auto-columns: 66px; padding-right: 44px; }
-  .panel > .btn { margin: 6px var(--pad) 0; padding: 13px; font-size: 17px; }
+  .panel > .btn { display: none; }
   dl { grid-template-columns: 1fr; }
   .faq { padding: 60px 0 30px; }
   .faq .in { grid-template-columns: 1fr; gap: 26px; }
@@ -1157,7 +1162,7 @@ footer .in > p + p { padding-top: 8px; }
 <div class="rest"><!-- ===== 打扮與風景 ===== -->
 <section class="world scene" id="world" data-phase="day">
   <div class="whead"><h2>穿上喜歡的，<br class="m">去想去的。</h2><p><span id="nItems">68</span> 件配件，9 個地方。越專注，越精彩。</p></div>
-  <div class="view" id="view"><div class="orb" aria-hidden="true"></div><div class="land" id="land" aria-hidden="true"></div><div class="wbird" id="wbird"></div></div>
+  <div class="view" id="view"><div class="orb" aria-hidden="true"></div><div class="land" id="land" aria-hidden="true"></div><div class="wbird" id="wbird"></div><button class="dice2" type="button" id="dice2">隨機搭配</button></div>
   <div class="panel">
     <div class="row" role="group" aria-label="時間" id="phases"></div>
     <div class="row places" role="group" aria-label="地點" id="places"></div>
@@ -1778,10 +1783,10 @@ const Boards = (() => {
       for (const r of L) { let best = null; for (const x of [0, ...put.map(p => p.x + p.w)]) for (const y of [0, ...put.map(p => p.y + p.h)]) if (x + r.w <= N && y + r.h <= N && (!best || y + r.h < best[1] + r.h || (y === best[1] && x < best[0])) && !put.some(p => x < p.x + p.w && p.x < x + r.w && y < p.y + p.h && p.y < y + r.h)) best = [x, y]; if (!best) return null; r.x = best[0]; r.y = best[1]; put.push(r); }
       return put;
     };
-    let put = null; for (let z = 1.1; !put; z -= .03) put = pack(z);    const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), at = {};
-    for (const r of put) { const d = D[r.n]; g.save(); g.beginPath(); g.rect(r.x, r.y, r.w, r.h); g.clip(); d[r.s](new Painter(g, r.k, r.x + 3, r.y + 3, d)); g.restore(); (at[r.n] = at[r.n] || {})[r.s] = [(r.x + 3) / N, (r.y + 3) / N, d.aw * r.k / N, d.ah * r.k / N]; }
-    return { canvas: c, at };
-  }
+    let put = null; for (let z = 1.1; !put; z -= .03) put = pack(z);    const at = {}; for (const r of put) { const d = D[r.n]; (at[r.n] = at[r.n] || {})[r.s] = [(r.x + 3) / N, (r.y + 3) / N, d.aw * r.k / N, d.ah * r.k / N]; }
+    // draw：畫其中一塊，回傳大小剛好的 canvas
+    const draw = r => { const c = document.createElement('canvas'); c.width = r.w; c.height = r.h; D[r.n][r.s](new Painter(c.getContext('2d'), r.k, 3, 3, D[r.n])); return c; };
+    return { size: N, put, at, draw };  }
   // 每塊板子在組裝座標裡的位置：O 中心（零件面）、X 右、Y 上、Z 朝外；t 板厚
   const BZ = 103, q = Math.SQRT1_2, dir = a => [Math.cos(a * Math.PI / 180), Math.sin(a * Math.PI / 180), 0], neg = v => v.map(x => -x), cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const face = (Y, Z) => cr(Y, Z), at = (o, v, k) => o.map((a, i) => a + v[i] * k), ez = [0, 0, 1];
@@ -1940,6 +1945,7 @@ void main(){
   if(uK==0){ vec3 c=texture(uT,vT).rgb; vec2 q=vT*vec2(160.,128.), f=fwidth(q); float g=max(smoothstep(.40,.5,abs(fract(q.x)-.5)),smoothstep(.40,.5,abs(fract(q.y)-.5)))*(1.-smoothstep(.22,.42,max(f.x,f.y))); c*=1.-.10*g; c=c*uA+vec3(.05,.06,.07)*uCol*(1.-vT.y)*smoothstep(.9,.2,vT.x+vT.y*.6); o=vec4(c,1.); }
   else if(uK==1){ vec2 p=(vT-.5)*uZ; vec2 b=abs(p)-uZ*.5+3.4; float d=length(max(b,0.))+min(max(b.x,b.y),0.)-3.4, f=fwidth(d), a=(1.-smoothstep(-f,f*.2,d))*uA; o=vec4(texture(uT,vT).rgb*uCol*a,a); }
   else if(uK==2){ float d=length(vT-.5)*2., a=pow(max(1.-d,0.),2.2)*uA; o=vec4(uCol*a,0.); }
+  else if(uK==4){ float d=length(vT-.5)*2.; o=vec4(0.,0.,0.,pow(max(1.-d,0.),1.3)*uA); }
   else { float d=length(vT-.5)*2., f=fwidth(d), a=(1.-smoothstep(.0,f*1.6+.012,abs(d-.94)))*uA; o=vec4(uCol*a,a*.25); }
 }`);
   const dots = prog(`
@@ -1982,12 +1988,24 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
   const tA = tex(gl.LINEAR_MIPMAP_LINEAR); if (aniso) gl.texParameteri(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([40, 60, 90, 255])); gl.generateMipmap(gl.TEXTURE_2D);
   const bU = new Float32Array(NP * 4), bV = new Float32Array(NP * 4), bF = new Float32Array(NP * 4), bB = new Float32Array(NP * 4), bZ = new Float32Array(NP * 3); let artOn = 0;
+  // 一次畫一塊板子、分散在閒置時間，捲動時不會被一大包工作卡住
   function loadArt() {
-    if (artOn) return; artOn = 1; const { canvas, at } = Boards.atlas();
-    PARTS.forEach((n, i) => { const f = Boards.F[n], d = Boards.D[n]; if (!f) return; const q = (v, s) => [...v.map(a => a / s), .5 - f.O.reduce((r, o, k) => r + o * v[k] / s, 0)]; bU.set(q(f.X, d.aw), i * 4); bV.set(q(f.Y, d.ah), i * 4); bF.set(at[n].front, i * 4); bB.set(at[n].back, i * 4); bZ.set(f.Z, i * 3); });
-    gl.bindTexture(gl.TEXTURE_2D, tA); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas); gl.generateMipmap(gl.TEXTURE_2D);
+    if (artOn) return; artOn = 1; const { size, put, at, draw } = Boards.atlas(), todo = [...put];
+    gl.bindTexture(gl.TEXTURE_2D, tA); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    const step = () => {
+      if (performance.now() < hot && T < 5) { setTimeout(step, 120); return; }   // 正在滑就先讓路
+      const r = todo.shift(), c = draw(r); gl.bindTexture(gl.TEXTURE_2D, tA); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texSubImage2D(gl.TEXTURE_2D, 0, r.x, r.y, gl.RGBA, gl.UNSIGNED_BYTE, c);
+      if (todo.length) { setTimeout(step, 24); return; }
+      gl.generateMipmap(gl.TEXTURE_2D); PARTS.forEach((n, i) => { const f = Boards.F[n], d = Boards.D[n]; if (!f) return; const q = (v, s) => [...v.map(a => a / s), .5 - f.O.reduce((m, o, k) => m + o * v[k] / s, 0)]; bU.set(q(f.X, d.aw), i * 4); bV.set(q(f.Y, d.ah), i * 4); bF.set(at[n].front, i * 4); bB.set(at[n].back, i * 4); bZ.set(f.Z, i * 3); }); artOn = 2; hot = Math.max(hot, performance.now() + 200);
+    }; step();
   }
-
+  // 著色器第一次用到時顯示卡才會真的編譯，那一下會頓；先全部各畫一點點
+  function warm() {
+    gl.viewport(0, 0, 2, 2); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.DEPTH_TEST);
+    gl.bindVertexArray(vaoQ); for (const g of [sky, ground]) { gl.useProgram(g.p); gl.drawArrays(gl.TRIANGLES, 0, 3); } gl.useProgram(quad.p); for (let k = 0; k < 5; k++) { gl.uniform1i(quad.u.uK, k); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    gl.bindVertexArray(vaoS); gl.useProgram(dots.p); for (let k = 0; k < 2; k++) { gl.uniform1i(dots.u.uK, k); gl.drawArrays(gl.POINTS, 0, 2); }
+    gl.bindVertexArray(vao); gl.enable(gl.CULL_FACE); for (const g of [shell, body]) { gl.useProgram(g.p); gl.drawElements(gl.TRIANGLES, 300, gl.UNSIGNED_SHORT, 0); } gl.bindVertexArray(null);
+  }
   // ---------- 數學 ----------
   const mul = (a, b) => { const r = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) r[i * 4 + j] = a[j] * b[i * 4] + a[4 + j] * b[i * 4 + 1] + a[8 + j] * b[i * 4 + 2] + a[12 + j] * b[i * 4 + 3]; return r; };
   const FOV = 20 * Math.PI / 180, TF = Math.tan(FOV / 2);
@@ -2027,7 +2045,7 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
     const bird = [], stump = [], open = [], ring = (o, r, z) => { for (let i = 0; i < 16; i++) o.push([r * Math.cos(i * Math.PI / 8), r * Math.sin(i * Math.PI / 8), z]); };
     for (let z = -47; z <= 47; z += 9.4) ring(bird, Math.sqrt(3600 - z * z) - 5, 103 + z); for (const z of [0, 55]) { ring(stump, 52, z); stump.push([-49, 49, z], [55, -20, z], [-20, -55, z]); }
     for (const n of PARTS) { const q = MODEL.parts[n], o = q.off; for (let k = 0; k < 8; k++) open.push([0, 1, 2].map(a => (k >> a & 1 ? q.hi[a] : q.lo[a]) + o[a])); }
-    return { bird, all: [...bird, ...stump], card: [...bird, ...stump, [-46, -30, 172], [46, -30, 172], [-46, 26, 178], [46, 26, 178]], open };
+    return { bird, all: [...bird, ...stump], card: [...bird, ...stump, [-44, -34, 176], [48, -34, 176], [-44, 22, 190], [48, 22, 190]], open };
   })();
   // 每一幕的天色和燈光。早晨以後最下面一律是網頁底色 #f6f9fc，跟下一段接起來才沒有邊
   const DAY = { sky: [.50, .57, .68], key: [.98, .93, .85], rim: [.34, .42, .55], tint: [.20, .33, .46], sh: .62, scr: .10, bright: 1, led: .55, snow: .9, glow: .10 };
@@ -2045,7 +2063,7 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
     { ...DAY, s: ['#efd6e2', '#f5e8ee', '#f6f9fc'], snow: 0, glow: 0 },
     { ...DAY, s: ['#d5d9f2', '#e8ebf8', '#f6f9fc'], snow: 0, glow: 0 }
   ];
-  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), HEX = LOOK.map(l => l.s), DAWN = ['#4a5a9c', '#c793ad', '#f6c3a2'].map(hex);   // 夜晚到早晨中間經過日出，直接混色會變成灰的
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), DAWN = ['#4a5a9c', '#c793ad', '#f6c3a2'].map(hex), DUSK = ['#33357e', '#8a5a9c', '#ea8f7c'].map(hex);   // 夜晚到早晨中間經過日出，直接混色會變成灰的
   LOOK.forEach(l => { l.s = l.s.map(hex); });
 
   // ---------- 狀態 ----------
@@ -2054,10 +2072,14 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
   layer.className = 'acts'; const acts = chs.map(c => { const a = document.createElement('div'); a.className = c.className + ' act'; a.dataset.s = 'dn'; a.append(c.querySelector('.pin')); layer.append(a); return a; }), txts = acts.map(a => a.querySelector('.txt')); stage.append(layer);
   const show = document.getElementById('demo'), screens = document.getElementById('screens'); if (screens) { screens.append(...film.querySelectorAll('img.shot')); stage.append(show); show.hidden = false; }
   let auto = autoQ.matches, boxes = [], vw = 1, vh = 1, dpr = 1, T = 0, S = 0, L = 0, Y = -1, cur = null, last = 0, drag = 0, dragV = 0, held = null, petUntil = 0, lookX = 0, dist = 45, manual = false, sel = null, selK = 0, selCam = null, enter = performance.now(), arrive = 0, faceSig = '', ledC = [.08, .13, 1], ready = 0, chap = 0, cam = null, xNow = 0, born = 1e12, FR = [], selT = 0, hot = 0, showP = -1;
-  const gone = new Float32Array(NP * 3), goneTo = new Float32Array(NP * 3), fade = new Float32Array(NP), off = new Float32Array(NP * 3), txtO = new Float32Array(N).fill(-1), txtY = new Float32Array(N);
-  const hooks = { frame: [], distance: [], chapter: [], text: [] };
+  let prev = null, swapAt = -1e9, swapDir = 1, keep = 1;   // prev：正在滑出去的上一個零件；keep：特寫還保留多少（滑走時跟著手指收回）
+  const SWAP = 460, SLIDE = 2.3, gone = new Float32Array(NP * 3), goneTo = new Float32Array(NP * 3), fade = new Float32Array(NP), dim = new Float32Array(NP), off = new Float32Array(NP * 3), txtO = new Float32Array(N).fill(-1), txtY = new Float32Array(N);
+  const hooks = { frame: [], distance: [], chapter: [], text: [], arrive: [] };
   const fire = (k, ...a) => hooks[k].forEach(f => f(...a));
-  function measure() {
+  let sizeSig = '';
+  function measure(force) {
+    // 手機網址列收起、出現也會觸發 resize，但舞台用的是固定高度，內容沒變就不用重算（以前每次收合都會頓一下）
+    const sig = [stage.clientWidth, stage.clientHeight, film.offsetHeight, autoQ.matches, qual].join(); if (force !== true && sig === sizeSig) return; sizeSig = sig;
     auto = autoQ.matches; layer.classList.toggle('auto', auto); txts.forEach((t, i) => { txtO[i] = -1; if (!auto) t.style.transform = t.style.opacity = ''; });
     vw = stage.clientWidth; vh = stage.clientHeight; dpr = Math.max(.75, Math.min(devicePixelRatio || 1, vw > 1700 ? 1.5 : 2) * qual);
     const W = Math.round(vw * dpr), H = Math.round(vh * dpr); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
@@ -2086,7 +2108,7 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
   }
   const toPx = (m, p) => { const w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; return [((m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w * .5 + .5) * vw, (.5 - (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w * .5) * vh]; };
   // 捲動位置 → 第幾章（T）、章內進度（S）、離開整段故事多遠（L）
-  const PLAY = [0, 5600, 0, 8200, 9000, 0, 0, 0];   // AUTO 時，章內動作自己演多久（毫秒）
+  const PLAY = [0, 4300, 0, 8200, 9000, 0, 0, 0];   // AUTO 時，章內動作自己演多久（毫秒）
   function progress(now) {
     const y = scrollY, H = innerHeight, e = boxes[N - 1], z = e[0] + Math.max(0, e[1] - H); L = clamp((y - z) / (H * .5)); let s = 0; T = N - 1;
     for (let i = 0; i < N; i++) {
@@ -2095,7 +2117,7 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
       if (y <= b + 2) { T = i; s = b > a + 4 ? clamp((y - a) / (b - a)) : 0; break; }
     }
     if (!auto) { S = s; return; }
-    const i = Math.round(T); if (Math.abs(T - i) > .02) { S = T > i ? 1 : 0; if (T < i) arrive = 0; } else { if (!arrive) arrive = now; S = PLAY[i] ? clamp((now - arrive - 250) / PLAY[i]) : 0; }
+    const i = Math.round(T); if (!arrive && Math.abs(T - i) < .06) { arrive = now; if (i === chap) fire('arrive', i); } S = arrive && PLAY[i] ? clamp((now - arrive - 200) / PLAY[i]) : 0;
   }
   // 距離那一章的示範：[進度, 公分]
   const WALK = { scroll: [[0, 45], [.22, 45], [.42, 11], [.56, 11], [.82, 96], [1, 96]], play: [[0, 45], [.1, 45], [.27, 11], [.45, 11], [.66, 96], [.84, 96], [1, 45]] };
@@ -2104,7 +2126,7 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
   function target(now) {
     const i = Math.min(N - 1, Math.floor(T)), j = Math.min(N - 1, i + 1), t = RM ? Math.round(T - i) : ease((T - i - .06) / .88), c = lerpCam(FR[i], FR[j], t), l = {};
     for (const k in LOOK[i]) { const p = LOOK[i][k], q = LOOK[j][k]; l[k] = k === 's' ? p.map((v, n) => v.map((w, m) => mix(w, q[n][m], t))) : Array.isArray(p) ? p.map((w, m) => mix(w, q[m], t)) : mix(p, q, t); }
-    if (i === 6) l.s = l.s.map((v, n) => v.map((w, m) => mix(w, DAWN[n][m], Math.pow(4 * t * (1 - t), .8) * .85)));
+    if (i === 6 || i === 4) { const C = i === 6 ? DAWN : DUSK; l.s = l.s.map((v, n) => v.map((w, m) => mix(w, C[n][m], Math.pow(4 * t * (1 - t), .8) * .85))); }
     // 章內的小運鏡
     if (!RM) { if (!auto) { if (T === 2) c.yaw -= S * 9; if (T === 3 || T === 5) c.yaw += S * 12; } else if (i < 6 || i === 7) c.yaw += Math.sin(now / 3800) * 3; if (!auto && (i === 0 || i === 7)) c.yaw += Math.sin(now / 4200) * 2.2 * (1 - (T - i)); }
     return { c, l };
@@ -2114,8 +2136,8 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
   function script(now) {
     const el = (now - enter) / 1000;
     if (T < .4 && now - born < 1900) return ['hi'];   // 剛打開網頁：跟真的一樣，有人走近先嚇一跳、打招呼
-    if (T < 1 || (T === 1 && S < .34)) return ['idle'];
-    if (T === 1 && S < .46) return ['hi'];
+    if (T < .5 || (chap === 1 && S < TAP)) return ['idle'];
+    if (chap === 1 && S < TAP + .2) return ['hi'];
     if (T < 1.5) return ['focus', 1500 - Math.min(el, 20)];
     if (T < 2.5) return ['focus', 780 - el % 300];
     if (T < 3.5) return dist < 15.5 ? ['close', 420] : dist > 60 ? ['away', 420, 30 - el % 28] : ['focus', 420 - el % 60];
@@ -2124,32 +2146,41 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
     if (T < 6.5) return ['idle'];
     return el < 2 ? ['hi'] : ['idle'];
   }
-  const cardAt = () => {   // 卡片：從上面下來 → 碰一下頭頂 → 拿走
-    if (T < .5 || T > 1.4) return null;
-    const down = ease(T < 1 ? (T - .5) / .5 * .72 : .72 + S / .3 * .28), away = ease(T > 1 ? 1 : (S - .56) / .4);
-    const a = [-150, -60, 330], b = [2, -6, 154.5], c = [-170, -40, 360], p = b.map((v, k) => mix(mix(a[k], v, down), c[k], away));
-    return { p, tilt: mix(.55, .03, down) + away * .5, a: clamp(down * 5) * (1 - clamp((away - .6) / .4)) };
+  // 卡片：從右邊拿過來 → 停在頭頂上 → 碰一下 → 拿起來 → 收回右邊。滑進來的時候跟著手指走，其他由 S 決定
+  const TAP = .18, CARD = [[205, -70, 208], [6, -8, 181], [2, -6, 153.1], [6, -8, 184], [215, -70, 214]], along = (a, b, t) => a.map((v, k) => mix(v, b[k], t));
+  const cardAt = () => {
+    if (T < .5 || T >= 1.5 || chap !== 1) return null;
+    const come = ease((T - .5) / .5), down = Math.pow(ease(S / TAP), 1.4), lift = ease((S - .4) / .14), go = ease((S - .5) / .26), leave = ease((T - 1.04) / .36);
+    let p = along(CARD[0], CARD[1], come); p = along(p, CARD[2], down); p = along(p, CARD[3], lift); p = along(p, CARD[4], Math.max(go, leave));
+    return { p, tilt: mix(mix(.34, .30, come), 0, down) + .3 * Math.max(lift, leave), a: clamp(come * 5) * (1 - clamp((Math.max(go, leave) - .7) / .3)), near: 1 - clamp((p[2] - 153) / 30) };
   };
-
   // ---------- 畫 ----------
   const lin = h => hex(h).map(v => Math.pow(v / 255, 2.2)), LINC = Object.fromEntries(Object.entries(Face.COL).map(([k, v]) => [k, lin(v)]));
   const hue = h => [0, 2, 4].map(k => { const v = Math.abs((h * 6 + k) % 6 - 3) - 1; return Math.pow(clamp(v), 2.2); });
   const lum = c => c[0] * .3 + c[1] * .55 + c[2] * .15;
-  const setBody = (g, M, l, led, scr, ledW) => { gl.useProgram(g.p); const u = g.u; gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uO, off); gl.uniform1fv(u.uD, fade); gl.uniform1f(u.uX, xNow); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSky, l.sky); gl.uniform3fv(u.uKey, l.key); gl.uniform3fv(u.uRim, l.rim); gl.uniform3fv(u.uScr, scr); gl.uniform3fv(u.uLed, led); gl.uniform3fv(u.uLedW, ledW); gl.uniform1f(u.uUp, .55 * selK); };
+  const setBody = (g, M, l, led, scr, ledW) => { gl.useProgram(g.p); const u = g.u; gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uO, off); gl.uniform1fv(u.uD, dim); gl.uniform1f(u.uX, xNow); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSky, l.sky); gl.uniform3fv(u.uKey, l.key); gl.uniform3fv(u.uRim, l.rim); gl.uniform3fv(u.uScr, scr); gl.uniform3fv(u.uLed, led); gl.uniform3fv(u.uLedW, ledW); gl.uniform1f(u.uUp, .55 * selK); };
   const runs = (list, seen) => { for (const r of list) if (seen(r.p)) gl.drawElements(gl.TRIANGLES, r.n, gl.UNSIGNED_SHORT, r.s * 2); };
+  const boardArt = () => { const u = body.u; gl.uniform4fv(u.uBU, bU); gl.uniform4fv(u.uBV, bV); gl.uniform4fv(u.uBF, bF); gl.uniform4fv(u.uBB, bB); gl.uniform3fv(u.uBZ, bZ); gl.uniform1i(u.uArt, 0); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tA); };
+  let lit = null;
+  // 螢幕上的表情：z 是暗下來的程度
+  const face = (l, z) => { gl.bindVertexArray(vaoQ); gl.useProgram(quad.p); const u = quad.u, s = MODEL.screen, o = 27; gl.uniformMatrix4fv(u.uM, false, cam.M); gl.uniform1i(u.uT, 0); gl.uniform1i(u.uK, 0); gl.uniform3f(u.uC, (s[0] + s[1]) / 2 + off[o], s[4] + off[o + 1], (s[2] + s[3]) / 2 + off[o + 2]); gl.uniform3f(u.uU, (s[1] - s[0]) / 2, 0, 0); gl.uniform3f(u.uV, 0, 0, (s[3] - s[2]) / 2); gl.uniform1f(u.uA, l.bright * (1 - .6 * z)); gl.uniform3fv(u.uCol, l.sky); gl.uniform2f(u.uZ, 1, 1); gl.bindTexture(gl.TEXTURE_2D, tF); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
   const INSIDE = new Set([3, 4, 9]);   // 組裝好的時候，裡面只有超音波、喇叭、螢幕看得到，其他不用畫
 
   function render(now) {
     const dt = clamp((now - last) / 1000, 0, .05); last = Math.max(last, now); now = last; const asp = vw / vh; progress(now);
     const ch = Math.round(T); if (ch !== chap) { chap = ch; enter = now; arrive = 0; if (ch !== 3) manual = false; if (ch !== 6 && sel) focus(null); fire('chapter', ch); }
     if (chap === 3 && !manual) { const d = walk(T < 3 ? 0 : T > 3 && !auto ? 1 : S); if (Math.abs(d - dist) > .3) { dist = d; fire('distance', dist, false); } }
-    const tg = target(now), k = RM ? 1 : 1 - Math.exp(-dt * (auto ? 14 : 9));
+    const tg = target(now), k = RM ? 1 : 1 - Math.exp(-dt * (auto ? 26 : 9));
     if (!cur) cur = tg; else { cur.c = lerpCam(cur.c, tg.c, k); for (const n in tg.l) cur.l[n] = n === 's' ? cur.l.s.map((v, a) => v.map((w, b) => mix(w, tg.l.s[a][b], k))) : Array.isArray(tg.l[n]) ? cur.l[n].map((w, b) => mix(w, tg.l[n][b], k)) : mix(cur.l[n], tg.l[n], k); }
+    drag -= 360 * Math.round(drag / 360);   // 轉了好幾圈就把整圈扣掉（畫面一模一樣），回正時走最近的方向，不會倒轉好幾圈
     if (!held) { drag += dragV * dt; dragV *= Math.exp(-dt * 3); if (Math.abs(dragV) < 6) drag *= Math.exp(-dt * (chap === 0 ? 1.1 : 2.4)); }
     selK = mix(selK, sel ? 1 : 0, RM ? 1 : 1 - Math.exp(-dt * 6));
-    let c = { ...cur.c }; if (selCam && selK > .002) c = lerpCam(c, { ...selCam, yaw: selCam.yaw + (RM ? 0 : Math.sin((now - selT) / 1900) * 8) }, ease(selK));   // 看單一零件時慢慢左右轉，看得到厚度
+    keep = 1 - clamp((Math.abs(T - 6) - .02) / .2);   // 從特寫滑走：前兩成的距離就把零件收回原位，之後才開始組裝
+    const sway = RM ? 0 : Math.sin((now - selT) / 1900) * 8, sw = clamp((now - swapAt) / SWAP), se = 1 - Math.pow(1 - sw, 3);
+    let c = { ...cur.c }; if (selCam && selK * keep > .002) c = lerpCam(c, { ...selCam, yaw: selCam.yaw + sway, ox: selCam.ox + (prev ? swapDir * SLIDE * (1 - se) : 0) }, ease(selK) * keep);   // 看單一零件時慢慢左右轉，看得到厚度
+    if (chap === 1 && !RM && S > TAP) { const x = (S - TAP) * (auto ? 4.3 : 6); c.z += 1.5 * Math.exp(-5 * x) * Math.sin(17 * x); }   // 被碰到時輕輕點一下頭
     c.yaw += drag; const l = cur.l; cam = camera(c, asp);
-    const X = clamp((T - 5.2) / .75) * (1 - clamp((T - 6.12) / .7)); xNow = mix(xNow, RM ? Math.round(X) : X, RM ? 1 : 1 - Math.exp(-dt * (auto ? 9 : 6))); if (xNow < .002) xNow = 0;
+    const X = clamp((T - 5.2) / .75) * (1 - clamp((T - 6.12) / .7)); xNow = mix(xNow, RM ? Math.round(X) : X, RM ? 1 : 1 - Math.exp(-dt * (auto ? 24 : 6))); if (xNow < .002) xNow = 0;
     const out = T > 7.9 && cur.c.oy > FR[7].oy + EXIT * .8;   // 雪糰已經離開畫面：只剩天空要畫
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.depthMask(true); gl.clear(CUT ? gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT : gl.DEPTH_BUFFER_BIT);
@@ -2158,18 +2189,20 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
     if (!CUT) { gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(vaoQ); gl.useProgram(sky.p); const u = sky.u; for (let i = 0; i < 3; i++) gl.uniform3f(u['uS' + i], l.s[i][0] / 255, l.s[i][1] / 255, l.s[i][2] / 255); gl.uniform2f(u.uR, cv.width, cv.height); gl.uniform1f(u.uG, l.glow); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     if (!out) device(now, dt, l);
+    // 換零件：上一個往旁邊滑出去，新的同時從另一邊滑進來，畫面不會空掉
+    if (prev) { if (sw >= 1 || keep < .5) prev = null; else { const M0 = cam, n = PARTS.indexOf(prev.n), d0 = dim[n]; cam = camera({ ...prev.cam, yaw: prev.cam.yaw + prev.sway + drag, ox: prev.cam.ox - swapDir * SLIDE * se }, asp); dim[n] = 0; for (let q = 0; q < 3; q++) off[n * 3 + q] = MODEL.parts[prev.n].off[q]; gl.enable(gl.CULL_FACE); gl.bindVertexArray(vao); setBody(body, cam.M, l, lit[0], lit[1], lit[2]); boardArt(); runs(RUN_PART, p => p === n); gl.disable(gl.CULL_FACE); if (prev.n === 'screen') face(l, 0); dim[n] = d0; cam = M0; } }
     gl.depthMask(true); gl.bindVertexArray(null);
 
     // 文字：手機上直接跟著手指走（位移和透明度都由捲動位置決定）；電腦上是到了那一章才浮出來
     for (let i = 0; i < N; i++) {
-      const d = T - i, a = acts[i], s = Math.abs(d) < (RM ? .5 : auto ? .36 : .4) ? 'on' : d > 0 ? 'up' : 'dn'; if (a.dataset.s !== s) { a.dataset.s = s; if (s === 'on') { tint(i); fire('text', i); } }
-      if (!auto || RM || s !== 'on') continue; const o = (1 - ease((Math.abs(d) - .04) / .3)) * (i === N - 1 ? 1 - L : 1), y = -d * vh * .42;
+      const d = T - i, a = acts[i], s = Math.abs(d) < (RM ? .5 : auto ? .36 : .4) ? 'on' : d > 0 ? 'up' : 'dn'; if (a.dataset.s !== s) { a.dataset.s = s; if (s === 'on') { fire('text', i); if (!auto) fire('arrive', i); } }
+      if (!auto || RM || (s !== 'on' && txtO[i] === 0)) continue; const o = s !== 'on' ? 0 : (1 - ease((Math.abs(d) - .04) / .3)) * (i === N - 1 ? 1 - L : 1), y = -d * vh * .42;
       if (Math.abs(o - txtO[i]) > .004 || Math.abs(y - txtY[i]) > .2) { txtO[i] = o; txtY[i] = y; txts[i].style.opacity = o.toFixed(3); txts[i].style.transform = `translate3d(0,${y.toFixed(1)}px,0)`; }
     }
     if (!auto && show) txts[N - 1].style.opacity = L > 0 ? (1 - L).toFixed(3) : '';
     // 手機：從下面升上來
-    const sp = RM ? (T > 7.5 ? 1 : 0) : ease((T - 7.12) / .88); if (show && Math.abs(sp - showP) > .0005) { showP = sp; show.style.visibility = sp > 0 ? 'visible' : 'hidden'; show.style.transform = `translate3d(0,${((1 - sp) * 100).toFixed(2)}%,0)`; }
-    if (!ready) { ready = 1; born = now; stage.classList.add('on'); const f = () => (window.requestIdleCallback || setTimeout)(loadArt, { timeout: 1500 }); setTimeout(() => (document.fonts ? document.fonts.load('600 20px "Noto Sans TC"', 'A') : Promise.resolve()).then(f, f), 900); }
+    const sp = RM ? (T > 7.5 ? 1 : 0) : ease((T - 7.12) / .88); if (show && Math.abs(sp - showP) > .0005) { showP = sp; show.style.transform = `translate3d(0,${((1 - sp) * vh).toFixed(1)}px,0)`; }
+    if (!ready) { ready = 1; born = now; warm(); stage.classList.add('on'); const f = () => (window.requestIdleCallback || setTimeout)(loadArt, { timeout: 1500 }); setTimeout(() => (document.fonts ? document.fonts.load('600 20px "Noto Sans TC"', 'A') : Promise.resolve()).then(f, f), 900); }
     if (T > 4) loadArt();
     fire('frame', { T, S, X: xNow, sel, selK, project, vw, vh });
   }
@@ -2183,9 +2216,9 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
     if (sig !== faceSig) { faceSig = sig; Face.draw(fx, { id, blink, now, left, away, look: Math.round(lookX), r }); gl.bindTexture(gl.TEXTURE_2D, tF); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, fc); gl.generateMipmap(gl.TEXTURE_2D); }
     const want = id === 'done' ? hue(now / 2600 % 1) : LINC[id], pulse = id === 'idle' ? .62 + .38 * Math.sin(now / 900) : id === 'sleep' ? .46 + .30 * Math.sin(now / 1500) : id === 'away' ? (now / 420 % 2 < 1 ? 1 : .25) : id === 'rest' ? .6 + .3 * Math.sin(now / 1200) : 1;
     ledC = ledC.map((v, i) => mix(v, want[i] * pulse, 1 - Math.exp(-dt * 9))); const led = ledC.map(v => v * l.led * 1.25), scr = [1, .97, .93].map(v => v * l.scr), M = cam.M, ks = RM ? 1 : 1 - Math.exp(-dt * 5.5);
-    for (let i = 0; i < NP; i++) { const n = PARTS[i], o = MODEL.parts[n].off, e = ease(clamp(xNow * 1.35 - .35 * (Math.abs(o[2]) + Math.abs(o[0]) + Math.abs(o[1])) / 200)), g = sel && sel !== n; for (let q = 0; q < 3; q++) { gone[i * 3 + q] = mix(gone[i * 3 + q], g ? goneTo[i * 3 + q] : 0, ks); off[i * 3 + q] = o[q] * e + gone[i * 3 + q]; } fade[i] = mix(fade[i], g ? .9 : 0, ks); }
+    for (let i = 0; i < NP; i++) { const n = PARTS[i], o = MODEL.parts[n].off, e = ease(clamp(xNow * 1.35 - .35 * (Math.abs(o[2]) + Math.abs(o[0]) + Math.abs(o[1])) / 200)), g = sel && sel !== n; for (let q = 0; q < 3; q++) { gone[i * 3 + q] = mix(gone[i * 3 + q], g ? goneTo[i * 3 + q] : 0, ks); off[i * 3 + q] = o[q] * e + gone[i * 3 + q] * keep; } fade[i] = mix(fade[i], g ? .9 : 0, ks); dim[i] = fade[i] * keep; }
     off[7 * 3 + 2] += .09 * (1 - xNow);
-    const lp = 7 * 3, ledW = [off[lp], -36.35 + off[lp + 1], 59.5 + off[lp + 2]], seen = p => fade[p] < .895 && (xNow > 0 || INSIDE.has(p));
+    const lp = 7 * 3, ledW = [off[lp], -36.35 + off[lp + 1], 59.5 + off[lp + 2]], seen = p => dim[p] < .895 && (xNow > 0 || INSIDE.has(p)); lit = [led, scr, ledW];
 
     // 桌面的影子
     gl.bindVertexArray(vaoQ); gl.depthMask(false);
@@ -2193,20 +2226,24 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
 
     // 本體：先畫外殼（材質簡單、會擋住裡面），再畫看得到的零件
     gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.bindVertexArray(vao);
-    setBody(shell, M, l, led, scr, ledW); runs(RUN_SHELL, p => fade[p] < .895 && (p !== 0 || xNow > 0));
-    setBody(body, M, l, led, scr, ledW); { const u = body.u; gl.uniform4fv(u.uBU, bU); gl.uniform4fv(u.uBV, bV); gl.uniform4fv(u.uBF, bF); gl.uniform4fv(u.uBB, bB); gl.uniform3fv(u.uBZ, bZ); gl.uniform1i(u.uArt, 0); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tA); } runs(RUN_PART, seen);
+    setBody(shell, M, l, led, scr, ledW); runs(RUN_SHELL, p => dim[p] < .895 && (p !== 0 || xNow > 0));
+    setBody(body, M, l, led, scr, ledW); boardArt(); runs(RUN_PART, seen);
     gl.disable(gl.CULL_FACE);
 
     // 螢幕畫面
     gl.bindVertexArray(vaoQ); gl.useProgram(quad.p); const u = quad.u; gl.uniformMatrix4fv(u.uM, false, M); gl.uniform1i(u.uT, 0);
     const Q = (k, C, U, Vv, a, col, z) => { gl.uniform1i(u.uK, k); gl.uniform3fv(u.uC, C); gl.uniform3fv(u.uU, U); gl.uniform3fv(u.uV, Vv); gl.uniform1f(u.uA, a); gl.uniform3fv(u.uCol, col); gl.uniform2fv(u.uZ, z || [1, 1]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
     const s = MODEL.screen, so = 9 * 3, sc = [(s[0] + s[1]) / 2 + off[so], s[4] + off[so + 1], (s[2] + s[3]) / 2 + off[so + 2]];
-    if (fade[9] < .895) { gl.bindTexture(gl.TEXTURE_2D, tF); Q(0, sc, [(s[1] - s[0]) / 2, 0, 0], [0, 0, (s[3] - s[2]) / 2], l.bright * (1 - .6 * fade[9]), l.sky); }
+    if (dim[9] < .895) face(l, dim[9]);
 
     // 卡片
-    const card = cardAt(); if (card && card.a > .01) { const t = card.tilt, U = [42.8 * Math.cos(.16), 42.8 * Math.sin(.16), 0], n = [0, -Math.sin(t), Math.cos(t)], Vv = [-27 * Math.sin(.16) * Math.cos(t), 27 * Math.cos(.16) * Math.cos(t), 27 * Math.sin(t)]; gl.bindTexture(gl.TEXTURE_2D, tC); for (let i = 0; i < 5; i++) { const h = i * .2; Q(1, card.p.map((v, q) => v + n[q] * h), U, Vv, card.a, i < 4 ? [.55, .58, .72] : [1, 1, 1], [85.6, 54]); } }
+    const card = cardAt(); if (card && card.a > .01) {
+      if (card.near > .01 && xNow === 0) { gl.depthMask(false); Q(4, [card.p[0], card.p[1] + 3, 151.25], [47, 7, 0], [-5, 31, 0], card.near * .34 * card.a, [0, 0, 0]); gl.depthMask(true); }   // 靠近時落在頭頂的影子
+      const t = card.tilt, U = [42.8 * Math.cos(.16), 42.8 * Math.sin(.16), 0], n = [0, -Math.sin(t), Math.cos(t)], Vv = [-27 * Math.sin(.16) * Math.cos(t), 27 * Math.cos(.16) * Math.cos(t), 27 * Math.sin(t)]; gl.bindTexture(gl.TEXTURE_2D, tC); for (let i = 0; i < 5; i++) { const h = i * .2; Q(1, card.p.map((v, q) => v + n[q] * h), U, Vv, card.a, i < 4 ? [.55, .58, .72] : [1, 1, 1], [85.6, 54]); } }
 
     gl.depthMask(false);
+    // 碰到的那一下：從頭頂散開兩圈
+    if (chap === 1 && !RM) for (let i = 0; i < 2; i++) { const p = (S - TAP - i * .05) / .2; if (p > 0 && p < 1) { const rr = 30 + 34 * (1 - Math.pow(1 - p, 2)); Q(3, [0, 0, 151.8 + i * .2], [rr, 0, 0], [0, rr, 0], Math.pow(1 - p, 1.3) * .95, [.32, .42, 1]); } }
     // 超音波
     const wv = T > 2.4 && T < 3.6 ? ease(1 - Math.abs(T - 3) / .55) : 0; if (wv > .01 && !RM) { const col = LINC[id].map(v => Math.pow(v, 1 / 2.2)); for (let i = 0; i < 4; i++) { const p = (now / 2800 + i / 4) % 1, rr = 8.6 + p * 26; Q(3, [-13 * (1 - p), -51 - p * 92, 34], [rr, 0, 0], [0, 0, rr], Math.pow(1 - p, 1.3) * Math.min(1, p * 8) * .85 * wv, col); } }
     // 光暈：晚上才明顯
@@ -2218,19 +2255,23 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
   }
   // 3D 位置 → 畫面座標（px）
   const project = p => toPx(cam.M, p);
-  // 手機的網址列、最下面的手勢列跟著天空換色：換章的時候換一次就好，每一格都換會害瀏覽器一直重畫
-  const themeM = document.querySelector('meta[name=theme-color]'), paint = (top, bottom) => { if (themeM && themeM.content !== top) themeM.content = top; if (document.documentElement.style.backgroundColor !== bottom) document.documentElement.style.backgroundColor = bottom; }, tint = i => paint(HEX[i][0], HEX[i][2]);
   const anchor = (n, a) => { const p = MODEL.parts[n], o = p.off; return [0, 1, 2].map(i => mix(p.lo[i], p.hi[i], a ? a[i] : .5) + o[i] * ease(xNow)); };
 
   // 看單一零件：[左右角度, 上下角度, 遠近]，角度讓電路板的正面朝向鏡頭
+  const ORDER = ['rfid', 'touch', 'dht', 'board', 'screen', 'player', 'led', 'speaker', 'sonar'];   // 跟標籤的順序一樣，決定從哪一邊滑進來
   const VIEW = { screen: [-20, 8, 2.4], rfid: [-24, 44, 1.75], board: [-26, 46, 1.75], sonar: [-20, 9, 2.6], speaker: [-58, 10, 2.7], dht: [30, 12, 2.7], player: [32, 12, 3.0], led: [-26, -14, 3.6], touch: [-22, -2, 2.7] };
   function focus(n) {
-    hot = performance.now() + 1500; if (n && n !== sel) selT = performance.now(); sel = n; if (!n) return; const p = MODEL.parts[n], sz = Math.max(...[0, 1, 2].map(i => p.hi[i] - p.lo[i])), c = [0, 1, 2].map(i => (p.lo[i] + p.hi[i]) / 2 + p.off[i]), v = VIEW[n];
+    hot = performance.now() + 1500; const now = performance.now(), was = sel, wasCam = selCam, sway = RM ? 0 : Math.sin((now - selT) / 1900) * 8, swap = n && was && n !== was && selK > .45 && !RM;
+    if (n && n !== was) selT = now; sel = n; if (!n) { prev = null; return; } const p = MODEL.parts[n], sz = Math.max(...[0, 1, 2].map(i => p.hi[i] - p.lo[i])), c = [0, 1, 2].map(i => (p.lo[i] + p.hi[i]) / 2 + p.off[i]), v = VIEW[n];
     selCam = { yaw: v[0], pitch: v[1], h: sz * v[2], x: c[0], y: c[1], z: c[2], ox: .3, oy: 0 };
     // 其他零件沿著畫面往四周滑開，只留下主角（不往鏡頭的方向走，才不會撞到鏡頭）
     const { r, u } = camera(selCam, 1); PARTS.forEach((m, i) => { const q = MODEL.parts[m], d = [0, 1, 2].map(a => (q.lo[a] + q.hi[a]) / 2 + q.off[a] - c[a]), x = d[0] * r[0] + d[1] * r[1] + d[2] * r[2], y = d[0] * u[0] + d[1] * u[1] + d[2] * u[2], l = Math.hypot(x, y) || 1; for (let a = 0; a < 3; a++) goneTo[i * 3 + a] = (r[a] * x + u[a] * y) / l * 330; });
     const box = [0, 1, 2, 3, 4, 5, 6, 7].map(k => [0, 1, 2].map(a => (k >> a & 1 ? p.hi[a] : p.lo[a]) + p.off[a])), tall = vw / vh < 1;
     selCam = tall ? frame(selCam, box, room(6, true), .86) : frame(selCam, box, [vh * .17, vh * .87], .42, .69);
+    if (swap) {   // 已經在看另一個零件：兩個接力，其他零件直接留在外面
+      prev = { n: was, cam: wasCam, sway }; swapAt = now; swapDir = ORDER.indexOf(n) >= ORDER.indexOf(was) ? 1 : -1; selT = now - 100;
+      PARTS.forEach((m, i) => { const me = m === n; fade[i] = me ? 0 : .9; for (let a = 0; a < 3; a++) gone[i * 3 + a] = me ? 0 : goneTo[i * 3 + a]; });
+    }
   }
 
   // ---------- 迴圈 ----------
@@ -2246,10 +2287,10 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
     if (!calm && fLast && now - born > 2500 && now - fLast < 120) { fT += now - fLast; if (++fN === 60) { if (fT / fN > 20 && qual > .7) want = Math.max(.7, qual - .15); fN = fT = 0; } } fLast = now;
     if (want && calm) { qual = want; want = 0; measure(); }
   };
-  const go = v => { if (v && !raf) { last = performance.now(); fLast = 0; hot = last + 600; tint(chap); raf = requestAnimationFrame(loop); } else if (!v && raf) { cancelAnimationFrame(raf); raf = 0; paint('#f6f9fc', ''); } };
+  const go = v => { if (v && !raf) { last = performance.now(); fLast = 0; hot = last + 600; raf = requestAnimationFrame(loop); } else if (!v && raf) { cancelAnimationFrame(raf); raf = 0; } };
   new IntersectionObserver(e => go(e[e.length - 1].isIntersecting && !document.hidden)).observe(stage);
   document.addEventListener('visibilitychange', () => { const r = stage.getBoundingClientRect(); go(!document.hidden && r.bottom > 0 && r.top < innerHeight); });
-  new ResizeObserver(measure).observe(film); if (document.fonts) document.fonts.ready.then(measure); addEventListener('resize', measure); measure();
+  new ResizeObserver(() => measure()).observe(film); if (document.fonts) document.fonts.ready.then(() => measure(true)); addEventListener('resize', () => measure()); measure();
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); stage.classList.add('nogl'); });
 
   // 拖曳轉動、摸摸（點一下）
@@ -2291,26 +2332,29 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
   all('.ch p, .act p').forEach(p => p.childNodes.forEach(n => { if (n.nodeType === 3) n.data = glue(n.data); }));
 
   // ---------- 上方導覽：跟著底下的顏色換；位置先量好存起來，捲動時不用再碰版面 ----------
-  const bar = $('bar'), film = $('film'), world = $('world'), view = $('view'), endEl = $('end'), SNOW = '#f6f9fc', NAVY = '#0f1b45', wide = matchMedia('(min-width: 621px) and (min-aspect-ratio: 1/1)');
+  const coarse = matchMedia('(pointer: coarse)').matches, bar = $('bar'), film = $('film'), world = $('world'), view = $('view'), endEl = $('end'), SNOW = '#f6f9fc', NAVY = '#0f1b45', wide = matchMedia('(min-width: 621px) and (min-aspect-ratio: 1/1)');
   $('brandIcon').innerHTML = `<svg viewBox="0 0 64 64" width="34" height="34">${Bird.icon()}</svg>`;
   let Z = null, filmDark = false, barSig = '', clipC = -1;
-  const zones = () => { const y = scrollY, at = e => { const r = e.getBoundingClientRect(); return [r.top + y, r.bottom + y]; }; Z = { film: at(film)[1], world: at(world), end: at(endEl), g: parseFloat(getComputedStyle(endEl).getPropertyValue('--g')) || 600, h: innerHeight, sky: getComputedStyle(world).getPropertyValue('--sky1').trim(), night: world.dataset.phase === 'night' }; };
+  const zones = () => { const y = scrollY, at = e => { const r = e.getBoundingClientRect(); return [r.top + y, r.bottom + y]; }; Z = { film: at(film)[1], world: at(world), end: at(endEl), g: parseFloat(getComputedStyle(endEl).getPropertyValue('--g')) || 600, h: innerHeight, w: innerWidth, sky: getComputedStyle(world).getPropertyValue('--sky1').trim(), night: world.dataset.phase === 'night' }; };
   const paintBar = () => {
     if (!Z) zones(); const s = scrollY, y = s + 30; let dark = false, solid = true, back = SNOW;
     if (s < Z.film - Z.h + 4) { dark = filmDark; solid = false; }   // 故事還釘在畫面上：文字不會經過這裡
     else if (wide.matches && y > Z.world[0] && s + Z.h < Z.world[1] + 20) { dark = Z.night; back = Z.sky; solid = s > Z.world[0] + 40; }
     else if (y > Z.end[0]) { const d = y - Z.end[0]; dark = d > Z.g * .5; solid = d > Z.g * .92; back = NAVY; }
     const sig = `${dark},${solid},${back}`; if (sig !== barSig) { barSig = sig; bar.classList.toggle('dark', dark); bar.classList.toggle('solid', solid); if (solid) bar.style.setProperty('--back', back); }
-    if (s >= Z.film - 4) { const b = s + Z.h > Z.end[0] + Z.g ? 'rgb(42, 60, 126)' : ''; if (document.documentElement.style.backgroundColor !== b) document.documentElement.style.backgroundColor = b; }   // 捲到底再往下拉，露出來的顏色才接得上
+    if (!coarse && s >= Z.film - 4) { const b = s + Z.h > Z.end[0] + Z.g ? 'rgb(42, 60, 126)' : ''; if (document.documentElement.style.backgroundColor !== b) document.documentElement.style.backgroundColor = b; }   // 捲到底再往下拉，露出來的顏色才接得上
     if (wide.matches) { const near = v => { v = clamp(v / (Z.h * .5), 0, 1); return v * v * (3 - 2 * v); }, c = Math.max(near(Z.world[0] - s), near(s + Z.h - Z.world[1])); if (Math.abs(c - clipC) > .002) { clipC = c; view.style.setProperty('--c', c.toFixed(3)); } }
   };
   let barQ = 0; const paintBarQ = () => { if (!barQ) barQ = requestAnimationFrame(() => { barQ = 0; paintBar(); }); }, remeasure = () => { Z = null; paintBarQ(); };
-  addEventListener('scroll', paintBarQ, { passive: true }); addEventListener('resize', remeasure); new ResizeObserver(remeasure).observe(document.body);
+  addEventListener('scroll', paintBarQ, { passive: true }); addEventListener('resize', () => { if (Z && innerWidth === Z.w) { Z.h = innerHeight; paintBarQ(); } else remeasure(); }); new ResizeObserver(remeasure).observe(document.body);
   Stage.on('text', i => { filmDark = i === 5 || i === 6; paintBarQ(); });
 
   // ---------- 時鐘：從上一章的時間轉到這一章 ----------
-  { const mins = s => { const [h, m] = s.split(':'); return h * 60 + +m; }, fmt = v => `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(Math.floor(v % 60)).padStart(2, '0')}`, clocks = all('.act .clock').map(e => ({ e, i: all('.act').indexOf(e.closest('.act')), v: mins(e.textContent) })); let now = 0, run = 0;
-    Stage.on('text', i => { const c = clocks.find(x => x.i === i); if (!c) return; const from = now || c.v, id = ++run; now = c.v; if (calm || from === c.v) { c.e.textContent = fmt(c.v); return; } let t0 = 0; const step = t => { if (id !== run) { c.e.textContent = fmt(c.v); return; } t0 = t0 || t; const p = Math.min(1, (t - t0) / 900), e = 1 - Math.pow(1 - p, 4); c.e.textContent = fmt(Math.round(from + (c.v - from) * e)); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }); }
+  { const mins = s => { const [h, m] = s.split(':'); return h * 60 + +m; }, fmt = v => `${String(Math.floor(v / 60) % 24).padStart(2, '0')}:${String(Math.floor(v % 60)).padStart(2, '0')}`, clocks = all('.act .clock').map(e => ({ e, i: all('.act').indexOf(e.closest('.act')), v: mins(e.textContent) })); clocks.forEach((c, k) => { if (k && c.v < clocks[k - 1].v) c.v += 1440; });   // 07:00 是隔天，時鐘要往前跨過午夜
+    let now = 0, run = 0;
+    // 文字出現時先停在上一章的時間，等畫面停好再開始轉：滑動途中不改字，才不會搶走每一格的時間
+    let from = 0; Stage.on('text', i => { const c = clocks.find(x => x.i === i); if (!c) return; run++; from = now || c.v; if (!calm) c.e.textContent = fmt(from); });
+    Stage.on('arrive', i => { const c = clocks.find(x => x.i === i); if (!c) return; const id = ++run; now = c.v; if (calm || from === c.v) { c.e.textContent = fmt(c.v); return; } let t0 = 0; const step = t => { if (id !== run) { c.e.textContent = fmt(c.v); return; } t0 = t0 || t; const p = Math.min(1, (t - t0) / 900), e = 1 - Math.pow(1 - p, 4); c.e.textContent = fmt(Math.round(from + (c.v - from) * e)); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }); }
 
   // ---------- 距離拉桿 ----------
   const far = $('far'), farN = $('farN'), farT = $('farT');
@@ -2392,7 +2436,7 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
   const markPh = chips($('phases'), PH, () => world.dataset.phase, id => { world.dataset.phase = id; remeasure(); cheer(id === 'night' ? 'sleep' : 'happy'); });
   chips($('places'), LANDS.map(l => [l.id, l.n]), () => place, id => { place = id; drawLand(); remeasure(); cheer('surprise'); });
   chips($('slots'), SL, () => slot, id => { slot = id; drawThumbs(); });
-  $('dice').onclick = () => { for (const s in worn) { const L = Bird.ITEMS.filter(i => i.s === s); worn[s] = Math.random() < (s === 'h' ? .95 : .62) ? L[Math.floor(Math.random() * L.length)].id : null; } drawThumbs(); cheer('love'); };
+  $('dice').onclick = $('dice2').onclick = () => { for (const s in worn) { const L = Bird.ITEMS.filter(i => i.s === s); worn[s] = Math.random() < (s === 'h' ? .95 : .62) ? L[Math.floor(Math.random() * L.length)].id : null; } drawThumbs(); cheer('love'); };
   drawLand(); drawBird(); drawThumbs(); markPh(); new ResizeObserver(crop).observe($('land'));
 
   // ---------- 尺寸圖：用外殼的真實輪廓畫（mm） ----------
@@ -2415,8 +2459,9 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
 
   // ---------- 下半頁：進到畫面裡才浮上來 ----------
   if (!calm && 'IntersectionObserver' in window) {
-    const io = new IntersectionObserver(L => L.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in-view'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -10% 0px' });
-    all('.spec h2, .draw svg, .spec dl > div, .faq h2, .faq details, .end h2, .end .cta > p, .scan').forEach(e => { if (e.getBoundingClientRect().top < innerHeight) return; e.classList.add('rise'); e.style.setProperty('--d', `${[...e.parentElement.children].indexOf(e) % 3 * 70}ms`); io.observe(e); });
+    // 手機滑得快，等內容進來才淡入會看到一片空白：只留標題，而且提早開始
+    const io = new IntersectionObserver(L => L.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in-view'); io.unobserve(e.target); } }), { rootMargin: coarse ? '0px 0px 25% 0px' : '0px 0px -10% 0px' });
+    all(coarse ? '.draw svg' : '.spec h2, .draw svg, .spec dl > div, .faq h2, .faq details, .end h2, .end .cta > p, .scan').forEach(e => { if (e.getBoundingClientRect().top < innerHeight) return; e.classList.add('rise'); e.style.setProperty('--d', `${[...e.parentElement.children].indexOf(e) % 3 * 70}ms`); io.observe(e); });
   }
 
   // 尺寸圖的線一筆一筆畫；虛線和字晚一點再淡入
