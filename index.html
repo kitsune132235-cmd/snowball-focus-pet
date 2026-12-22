@@ -2136,7 +2136,7 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
   function script(now) {
     const el = (now - enter) / 1000;
     if (T < .4 && now - born < 1900) return ['hi'];   // 剛打開網頁：跟真的一樣，有人走近先嚇一跳、打招呼
-    const s1 = T < .98 ? 0 : S;   // 卡片還在路上：還沒碰到就不能先開始專注
+    const s1 = T < 1 ? 0 : S;   // 卡片還在路上：還沒碰到就不能先開始專注
     if (T < .5 || (chap === 1 && s1 < TAP)) return ['idle'];
     if (chap === 1 && s1 < TAP + .2) return ['hi'];
     if (T < 1.5) return ['focus', 1500 - Math.min(el, 20)];
@@ -2152,11 +2152,14 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
   const TAP = .18, CARD = [[330, -95, 232], [6, -8, 181], [2, -6, 153.1], [6, -8, 184], [330, -95, 238]], along = (a, b, t) => a.map((v, k) => mix(v, b[k], t));
   const cardAt = () => {
     if (T < .3 || T >= 1.5 || (T > 1.02 && chap !== 1)) return null;
-    const s = T < .98 ? 0 : S;   // 還在滑進來的路上：電腦版這時候的 S 是 1，不能拿來用，不然卡片會在停下來那一刻突然冒出來
-    const come = ease((T - .3) / .7), down = Math.pow(ease(s / TAP), 1.4), lift = ease((s - .4) / .14), go = ease((s - .5) / .26), leave = ease((T - 1.04) / .36);
-    let p = along(CARD[0], CARD[1], come); p = along(p, CARD[2], down); p = along(p, CARD[3], lift); p = along(p, CARD[4], Math.max(go, leave));
-    return { p, tilt: mix(mix(.34, .30, come), 0, down) + .3 * Math.max(lift, leave), a: clamp(come * 2.2) * (1 - clamp((Math.max(go, leave) - .7) / .3)), near: 1 - clamp((p[2] - 153) / 30) };
-  };
+    const s = T < 1 ? 0 : S;   // 還沒完全進到這一章（T < 1）：S 是上一章的「已結束」，不能拿來用，不然卡片快碰到時會往回跳
+    const come = ease((T - .3) / .7), leave = ease((T - 1.04) / .36);
+    // 時間軸 u：0 在頭頂上方、1 碰到、2 抬起、3 收走；碰到前後放慢，中間不停頓
+    const u = s < TAP ? Math.pow(s / TAP, 1.6) : s < .4 ? 1 : s < .54 ? 1 + ease((s - .4) / .14) : 2 + ease((s - .54) / .3);
+    let p = along(CARD[0], CARD[1], come);
+    if (u > 0) p = u <= 1 ? along(p, CARD[2], u) : u <= 2 ? along(CARD[2], CARD[3], u - 1) : along(CARD[3], CARD[4], u - 2);
+    p = along(p, CARD[4], leave);
+    return { p, tilt: u <= 1 ? mix(mix(.34, .30, come), 0, u) : u <= 2 ? .3 * (u - 1) : .3 + .1 * (u - 2) + .3 * leave, a: clamp(come * 2.2) * (1 - clamp((Math.max(u - 2, leave) - .7) / .3)), near: 0 };  };
   // ---------- 畫 ----------
   const lin = h => hex(h).map(v => Math.pow(v / 255, 2.2)), LINC = Object.fromEntries(Object.entries(Face.COL).map(([k, v]) => [k, lin(v)]));
   const hue = h => [0, 2, 4].map(k => { const v = Math.abs((h * 6 + k) % 6 - 3) - 1; return Math.pow(clamp(v), 2.2); });
@@ -2240,9 +2243,18 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
     if (dim[9] < .895) face(l, dim[9]);
 
     // 卡片
-    // 卡片自己用時間追上目標位置：滾輪一格一格跳的時候，卡片還是順順地動
-    const goal = cardAt(), kc = RM ? 1 : 1 - Math.exp(-dt * 11);
-    if (goal) { if (!cardS) cardS = { ...goal, a: 0 }; cardS.p = cardS.p.map((v, q) => mix(v, goal.p[q], kc)); cardS.tilt = mix(cardS.tilt, goal.tilt, kc); cardS.near = mix(cardS.near, goal.near, kc); cardS.a = mix(cardS.a, goal.a, kc); } else if (cardS) { cardS.a = mix(cardS.a, 0, kc); if (cardS.a < .01) cardS = null; }
+    // 卡片用彈簧追上目標：不管捲動一格一格跳、或動作一段一段接，速度都是連續的，不會一衝一停
+    const goal = cardAt();
+    if (goal || cardS) {
+      if (!cardS) cardS = { p: goal.p.slice(), v: [0, 0, 0], tilt: goal.tilt, vt: 0, near: goal.near, a: 0, va: 0 };
+      const g = goal || { p: cardS.p, tilt: cardS.tilt, near: cardS.near, a: 0 }, w = RM ? 60 : 8.5;
+      for (let n = 0, h = dt / 3; n < 3; n++) {   // 臨界阻尼彈簧，分三小步算才穩
+        for (let q = 0; q < 3; q++) { cardS.v[q] += (w * w * (g.p[q] - cardS.p[q]) - 2 * w * cardS.v[q]) * h; cardS.p[q] += cardS.v[q] * h; }
+        cardS.vt += (w * w * (g.tilt - cardS.tilt) - 2 * w * cardS.vt) * h; cardS.tilt += cardS.vt * h;
+        cardS.va += (w * w * (g.a - cardS.a) - 2 * w * cardS.va) * h; cardS.a += cardS.va * h;
+      }
+      cardS.near = 1 - clamp((cardS.p[2] - 153) / 30); if (!goal && cardS.a < .01) cardS = null;
+    }
     const card = cardS; if (card && card.a > .01) {
       if (card.near > .01 && xNow === 0) { gl.depthMask(false); Q(4, [card.p[0], card.p[1] + 3, 151.25], [47, 7, 0], [-5, 31, 0], card.near * .34 * card.a, [0, 0, 0]); gl.depthMask(true); }   // 靠近時落在頭頂的影子
       const t = card.tilt, U = [42.8 * Math.cos(.16), 42.8 * Math.sin(.16), 0], n = [0, -Math.sin(t), Math.cos(t)], Vv = [-27 * Math.sin(.16) * Math.cos(t), 27 * Math.cos(.16) * Math.cos(t), 27 * Math.sin(t)]; gl.bindTexture(gl.TEXTURE_2D, tC); for (let i = 0; i < 5; i++) { const h = i * .2; Q(1, card.p.map((v, q) => v + n[q] * h), U, Vv, card.a, i < 4 ? [.55, .58, .72] : [1, 1, 1], [85.6, 54]); } }
@@ -2266,7 +2278,7 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
   // 看單一零件：[左右角度, 上下角度, 遠近]，角度讓電路板的正面朝向鏡頭
   const ORDER = ['rfid', 'touch', 'dht', 'board', 'screen', 'player', 'led', 'speaker', 'sonar'];   // 跟標籤的順序一樣，決定從哪一邊滑進來
   const VIEW = { screen: [-20, 8, 2.4], rfid: [-24, 44, 1.75], board: [-26, 46, 1.75], sonar: [-20, 9, 2.6], speaker: [-58, 10, 2.7], dht: [30, 12, 2.7], player: [32, 12, 3.0], led: [-26, -14, 3.6], touch: [-22, -2, 2.7] };
-  function focus(n) {
+  function focus(n, dir) {
     hot = performance.now() + 1500; const now = performance.now(), was = sel, wasCam = selCam, sway = RM ? 0 : Math.sin((now - selT) / 1900) * 8, swap = n && was && n !== was && selK > .45 && !RM;
     if (n && n !== was) selT = now; sel = n; if (!n) { prev = null; return; } const p = MODEL.parts[n], sz = Math.max(...[0, 1, 2].map(i => p.hi[i] - p.lo[i])), c = [0, 1, 2].map(i => (p.lo[i] + p.hi[i]) / 2 + p.off[i]), v = VIEW[n];
     selCam = { yaw: v[0], pitch: v[1], h: sz * v[2], x: c[0], y: c[1], z: c[2], ox: .3, oy: 0 };
@@ -2275,7 +2287,7 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
     const box = [0, 1, 2, 3, 4, 5, 6, 7].map(k => [0, 1, 2].map(a => (k >> a & 1 ? p.hi[a] : p.lo[a]) + p.off[a])), tall = vw / vh < 1;
     selCam = tall ? frame(selCam, box, room(6, true), .86) : frame(selCam, box, [vh * .17, vh * .87], .42, .69);
     if (swap) {   // 已經在看另一個零件：兩個接力，其他零件直接留在外面
-      prev = { n: was, cam: wasCam, sway }; swapAt = now; swapDir = ORDER.indexOf(n) >= ORDER.indexOf(was) ? 1 : -1; selT = now - 100;
+      prev = { n: was, cam: wasCam, sway }; swapAt = now; swapDir = dir || (ORDER.indexOf(n) >= ORDER.indexOf(was) ? 1 : -1); selT = now - 100;
       PARTS.forEach((m, i) => { const me = m === n; fade[i] = me ? 0 : .9; for (let a = 0; a < 3; a++) gone[i * 3 + a] = me ? 0 : goneTo[i * 3 + a]; });
     }
   }
@@ -2323,7 +2335,7 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
     const y = scrollY; for (let i = 0; i < N - 1; i++) { const b = boxes[i][0] + Math.max(0, boxes[i][1] - innerHeight), a = boxes[i + 1][0]; if (y > b + 2 && y < a - 2) return (y - b) / (a - b) > (dir > 0 ? .2 : .8) ? a : b; }
     return null;
   }
-  return { ok: true, tick: render, rest, room: i => room(i), top: id => { const i = chs.findIndex(c => c.id === id); return i < 0 ? null : boxes[i][0]; }, on: (k, f) => hooks[k].push(f), focus, anchor, project, pet, setDistance(v) { manual = true; dist = v; hot = performance.now() + 300; fire('distance', v, true); }, get distance() { return dist; } };
+  return { ok: true, get card() { return cardS && { p: cardS.p.slice(), a: cardS.a }; }, tick: render, rest, room: i => room(i), top: id => { const i = chs.findIndex(c => c.id === id); return i < 0 ? null : boxes[i][0]; }, on: (k, f) => hooks[k].push(f), focus, anchor, project, pet, setDistance(v) { manual = true; dist = v; hot = performance.now() + 300; fire('distance', v, true); }, get distance() { return dist; } };
 })();
 </script>
 <script>
@@ -2383,17 +2395,17 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
     sonar: ['超音波', '樹樁正面', '一顆發出聲波，一顆聽回音，用時間差算出你坐多遠。', 'r', [.95, 0, .45]]
   };
   const tags = $('tags'), wire = $('wire'), info = $('info'), NSV = 'http://www.w3.org/2000/svg', T = {};
-  const pickPart = k => {
+  const pickPart = (k, dir) => {   // dir：1＝新的從右邊進來，-1＝從左邊
     const cur = info.dataset.k === k ? '' : k; info.dataset.k = cur || ''; info.hidden = !cur; tags.closest('.ch').classList.toggle('picked', !!cur);
     for (const n in T) T[n].b.setAttribute('aria-pressed', n === cur);
     if (cur) { info.querySelector('h3').textContent = INFO[cur][0]; info.querySelector('p').textContent = glue(INFO[cur][2]); info.getAnimations().forEach(a => a.cancel()); if (!calm) info.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.75,.2,1)' }); if (tags.scrollWidth > tags.clientWidth) { const b = T[cur].b; tags.scrollTo({ left: b.offsetLeft - (tags.clientWidth - b.offsetWidth) / 2, behavior: calm ? 'auto' : 'smooth' }); } }
-    Stage.focus(cur || null);
+    Stage.focus(cur || null, dir);
   };
   for (const k in INFO) {
     const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<span>${INFO[k][0]}</span><small>${INFO[k][1]}</small>`; b.setAttribute('aria-pressed', 'false'); if (INFO[k][3] === 'r') b.className = 'rt';
-    b.onclick = () => pickPart(k); tags.append(b); const l = document.createElementNS(NSV, 'path'), c = document.createElementNS(NSV, 'circle'); c.setAttribute('r', 3); wire.append(l, c); T[k] = { b, l, c, y: null };
+    b.onclick = () => { const a = ORDER.indexOf(info.dataset.k), z = ORDER.indexOf(k); pickPart(k, a < 0 || z >= a ? 1 : -1); }; tags.append(b); const l = document.createElementNS(NSV, 'path'), c = document.createElementNS(NSV, 'circle'); c.setAttribute('r', 3); wire.append(l, c); T[k] = { b, l, c, y: null };
   }
-  const ORDER = ['rfid', 'screen', 'touch', 'led', 'player', 'speaker', 'dht', 'sonar', 'board'], stepPart = d => pickPart(ORDER[(ORDER.indexOf(info.dataset.k) + d + ORDER.length) % ORDER.length]);
+  const ORDER = Object.keys(INFO), stepPart = d => pickPart(ORDER[(ORDER.indexOf(info.dataset.k) + d + ORDER.length) % ORDER.length], d);   // 跟標籤排的順序一樣；按 → 一律從右邊進來，按 ← 一律從左邊
   $('infoX').onclick = () => pickPart(info.dataset.k); $('infoP').onclick = () => stepPart(-1); $('infoN').onclick = () => stepPart(1);
   Stage.on('chapter', c => { if (c !== 6 && info.dataset.k) pickPart(info.dataset.k); });
   let tagOn = null; const headEl = all('.ihead')[0];
