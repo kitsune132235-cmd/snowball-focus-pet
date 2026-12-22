@@ -2395,6 +2395,13 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
     sonar: ['超音波', '樹樁正面', '一顆發出聲波，一顆聽回音，用時間差算出你坐多遠。', 'r', [.95, 0, .45]]
   };
   const tags = $('tags'), wire = $('wire'), info = $('info'), NSV = 'http://www.w3.org/2000/svg', T = {};
+  // 說明有長有短：固定用最長那一段的高度，換零件時 ← → 按鈕才不會被擠上擠下，連按不用移滑鼠
+  const fitInfo = () => {
+    const p = info.querySelector('p'), h3 = info.querySelector('h3'), was = [info.hidden, p.textContent, h3.textContent]; info.hidden = false; info.style.visibility = 'hidden'; p.style.minHeight = '';
+    let m = 0; for (const k in INFO) { p.textContent = glue(INFO[k][2]); m = Math.max(m, p.offsetHeight); }
+    p.style.minHeight = m + 'px'; [info.hidden, p.textContent, h3.textContent] = was; info.style.visibility = '';
+  };
+  let fitQ = 0; addEventListener('resize', () => { clearTimeout(fitQ); fitQ = setTimeout(fitInfo, 150); }); if (document.fonts) document.fonts.ready.then(fitInfo); fitInfo();
   const pickPart = (k, dir) => {   // dir：1＝新的從右邊進來，-1＝從左邊
     const cur = info.dataset.k === k ? '' : k; info.dataset.k = cur || ''; info.hidden = !cur; tags.closest('.ch').classList.toggle('picked', !!cur);
     for (const n in T) T[n].b.setAttribute('aria-pressed', n === cur);

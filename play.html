@@ -8847,7 +8847,7 @@ window.World = World;
 <script>
 /* ===== 聲音：全部即時合成（鳥叫、介面音效、專注音景），不需要任何音檔 ===== */
 const SND = (() => {
-  let ctx = null, master = null, noiseW = null, noiseP = null, noiseB = null;
+  let ctx = null, master = null;
   let amb = null, ambKind = '', ambVol = .5, armed = false;
   const on = { sfx: true, chirp: true };
 
@@ -8919,65 +8919,130 @@ const SND = (() => {
   };
 
   // ---------- 音景 ----------
-  function buffers() {
-    if (noiseW) return;
-    const len = ctx.sampleRate * 2, mk = () => ctx.createBuffer(1, len, ctx.sampleRate);
-    noiseW = mk(); noiseP = mk(); noiseB = mk();
-    const w = noiseW.getChannelData(0), p = noiseP.getChannelData(0), b = noiseB.getChannelData(0);
-    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, last = 0;
-    for (let i = 0; i < len; i++) {
-      const x = Math.random() * 2 - 1; w[i] = x;
-      b0 = .99886 * b0 + x * .0555179; b1 = .99332 * b1 + x * .0750759; b2 = .969 * b2 + x * .153852;
-      b3 = .8665 * b3 + x * .3104856; b4 = .55 * b4 + x * .5329522; b5 = -.7616 * b5 - x * .016898;
-      p[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + x * .5362) * .11; b6 = x * .115926;
-      last = (last + .02 * x) / 1.02; b[i] = last * 3.5;
-    }
+  // 先在手機上算好一段約 12 秒、頭尾接得起來的立體聲（左右聲道各自獨立，聽起來比較寬），再循環播放。
+  // 雨滴、氣泡、柴火劈啪都是一顆一顆算進去的，不靠計時器邊播邊丟：切到背景也不會斷斷續續，也比較省電。
+  // 整段是獨立的函式：只用取樣率 sr，不碰 ctx，所以可以丟到背景執行緒算，算的時候畫面不會卡
+  function SYNTH(kind, sr) {
+  const R = Math.random, rr = (a, b) => a + (b - a) * R(), lr = (a, b) => a * Math.pow(b / a, R());   // lr：對數分布，聲音的頻率、大小比較自然
+  function biquad(type, f, q) {   // 一個濾波器（RBJ 公式），回傳逐點處理的函式
+    const w = 2 * Math.PI * Math.min(f, sr * .45) / sr, c = Math.cos(w), s = Math.sin(w), a = s / (2 * q); let b0, b1, b2;
+    if (type === 'lp') { b0 = (1 - c) / 2; b1 = 1 - c; b2 = b0; } else if (type === 'hp') { b0 = (1 + c) / 2; b1 = -(1 + c); b2 = b0; } else { b0 = a; b1 = 0; b2 = -a; }
+    const a0 = 1 + a, A1 = -2 * c / a0, A2 = (1 - a) / a0; b0 /= a0; b1 /= a0; b2 /= a0; let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    return x => { const y = b0 * x + b1 * x1 + b2 * x2 - A1 * y1 - A2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; return y; };
   }
-  function src(buf) { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.start(); return s; }
-  function filt(type, f, q = .7) { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; }
-  function lfo(rate, depth, target) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = rate; g.gain.value = depth; o.connect(g); g.connect(target); o.start(); return o; }
+  function pinkGen() { let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0; return () => { const x = R() * 2 - 1; b0 = .99886 * b0 + x * .0555179; b1 = .99332 * b1 + x * .0750759; b2 = .969 * b2 + x * .153852; b3 = .8665 * b3 + x * .3104856; b4 = .55 * b4 + x * .5329522; b5 = -.7616 * b5 - x * .016898; const y = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + x * .5362) * .11; b6 = x * .115926; return y; }; }
+  function brownGen() { let v = 0; return () => { v = (v + .02 * (R() * 2 - 1)) / 1.02; return v * 3.5; }; }
+  // 慢慢飄的隨機數（風、火焰起伏）：每 1/rate 秒換一個目標，中間平滑過去
+  function drift(rate, lo, hi) { const n = Math.max(1, Math.round(sr / rate)); let a = rr(lo, hi), b = rr(lo, hi), i = 0; return () => { if (++i >= n) { i = 0; a = b; b = rr(lo, hi); } const t = i / n; return a + (b - a) * (1 - Math.cos(Math.PI * t)) / 2; }; }
+  // 算一段可以無縫循環的聲音：多算 1 秒，用來跟開頭交叉淡化
+  function loop(sec, fill) {
+    const L = Math.round(sec * sr), X = sr, D = [new Float32Array(L + X), new Float32Array(L + X)], O = [new Float32Array(L), new Float32Array(L)];
+    fill(D, L + X, sr); let pk = 1e-6;
+    for (let c = 0; c < 2; c++) { const d = D[c], o = O[c]; for (let i = 0; i < L; i++) { if (i < X) { const t = i / X * Math.PI / 2; o[i] = d[i] * Math.sin(t) + d[L + i] * Math.cos(t); } else o[i] = d[i]; pk = Math.max(pk, Math.abs(o[i])); } }
+    for (const o of O) for (let i = 0; i < L; i++) o[i] *= .89 / pk;   // 接好頭尾之後才調音量，最大值才不會超過 1
+    return O;
+  }
+  // 把一顆聲音（雨滴、氣泡、劈啪）加進去：pan -1 左～1 右
+  function drop(D, at, n, pan, f) { const g = [Math.cos((pan + 1) * Math.PI / 4), Math.sin((pan + 1) * Math.PI / 4)]; for (let k = 0; k < n && at + k < D[0].length; k++) { const v = f(k); D[0][at + k] += v * g[0]; D[1][at + k] += v * g[1]; } }
+  const curve = (len, rate, lo, hi) => { const f = drift(rate, lo, hi), a = new Float32Array(len); for (let i = 0; i < len; i++) a[i] = f(); return a; };   // 左右聲道共用同一條起伏
+  const events = (rate, len, sr, f) => { for (let n = Math.round(rate * len / sr), i = 0; i < n; i++) f(Math.floor(R() * len)); };
 
-  const ENGINES = {
-    rain(out) {
-      const s = src(noiseP), hp = filt('highpass', 500), lp = filt('lowpass', 7000), g = ctx.createGain(); g.gain.value = .9;
-      s.connect(hp); hp.connect(lp); lp.connect(g); g.connect(out);
-      const drops = setInterval(() => {   // 雨滴打在窗上
-        if (Math.random() < .55) {
-          const t = ctx.currentTime, b = ctx.createBufferSource(), f = filt('bandpass', 1800 + Math.random() * 3000, 4), dg = ctx.createGain();
-          b.buffer = noiseW; dg.gain.setValueAtTime(.25 * Math.random(), t); dg.gain.exponentialRampToValueAtTime(.0001, t + .05);
-          b.connect(f); f.connect(dg); dg.connect(out); b.start(t, Math.random()); b.stop(t + .06);
-        }
-      }, 45);
-      return () => { clearInterval(drops); s.stop(); };
-    },
-    forest(out) {
-      const s = src(noiseB), lp = filt('lowpass', 420), g = ctx.createGain(); g.gain.value = .5;
-      s.connect(lp); lp.connect(g); g.connect(out); const o = lfo(.08, .25, g.gain);
-      let alive = true;
-      const birds = () => { if (!alive) return; Math.random() < .5 ? chirp(2 + Math.floor(Math.random() * 3), .8 + Math.random() * .5, out) : trill(out); setTimeout(birds, 2200 + Math.random() * 5000); };
-      setTimeout(birds, 1200);
-      return () => { alive = false; s.stop(); o.stop(); };
-    },
-    stream(out) {
-      const s = src(noiseP), bp = filt('bandpass', 900, .9), g = ctx.createGain(); g.gain.value = 1.4;
-      s.connect(bp); bp.connect(g); g.connect(out); const o = lfo(.17, 450, bp.frequency), o2 = lfo(.31, .3, g.gain);
-      return () => { s.stop(); o.stop(); o2.stop(); };
-    },
-    fire(out) {
-      const s = src(noiseB), lp = filt('lowpass', 650), g = ctx.createGain(); g.gain.value = .9;
-      s.connect(lp); lp.connect(g); g.connect(out);
-      const crack = setInterval(() => {   // 木柴劈啪聲
-        if (Math.random() < .35) {
-          const t = ctx.currentTime, b = ctx.createBufferSource(), f = filt('highpass', 1500 + Math.random() * 2500), dg = ctx.createGain();
-          b.buffer = noiseW; dg.gain.setValueAtTime(.35 * Math.random(), t); dg.gain.exponentialRampToValueAtTime(.0001, t + .02 + Math.random() * .04);
-          b.connect(f); f.connect(dg); dg.connect(out); b.start(t, Math.random()); b.stop(t + .08);
-        }
-      }, 70);
-      return () => { clearInterval(crack); s.stop(); };
-    },
-    white(out) { const s = src(noiseW), lp = filt('lowpass', 9000), g = ctx.createGain(); g.gain.value = .35; s.connect(lp); lp.connect(g); g.connect(out); return () => s.stop(); },
-    brown(out) { const s = src(noiseB), g = ctx.createGain(); g.gain.value = .9; s.connect(g); g.connect(out); return () => s.stop(); }
+  const MAKE = {
+    // 雨：細細的雨幕＋幾百顆小雨滴＋偶爾一顆近的「滴答」＋很遠的低音，整體像一陣一陣
+    rain: () => loop(12, (D, len, sr) => {
+      const gust = curve(len, .25, .72, 1.08);
+      for (let c = 0; c < 2; c++) { const p = pinkGen(), b = brownGen(), hp = biquad('hp', 450, .7), lp = biquad('lp', 7800, .7), lo = biquad('lp', 170, .7), d = D[c]; for (let i = 0; i < len; i++) d[i] += lp(hp(p())) * .36 * gust[i] + lo(b()) * .22; }
+      events(260, len, sr, at => { const f = lr(1400, 7500), t = lr(.0012, .0045) * sr, a = lr(.012, .09); let ph = R() * 6; drop(D, at, t * 5, rr(-1, 1), k => { ph += 2 * Math.PI * f / sr; return (Math.sin(ph) * .55 + (R() * 2 - 1) * .45) * a * Math.exp(-k / t); }); });
+      events(2.4, len, sr, at => { const f = lr(1700, 4200), t = rr(.018, .045) * sr, a = rr(.06, .16); let ph = 0; drop(D, at, t * 6, rr(-.8, .8), k => { ph += 2 * Math.PI * f * (1 - .1 * Math.min(1, k / t)) / sr; return (Math.sin(ph) + (k < 40 ? (R() * 2 - 1) * .8 : 0)) * a * Math.exp(-k / t); }); });
+    }),
+    // 溪流：水裡一直冒出來的小氣泡（每顆的音高往上滑）＋流水的沙沙聲＋偶爾濺起的水花
+    stream: () => loop(12, (D, len, sr) => {
+      for (let c = 0; c < 2; c++) { const p = pinkGen(), q = pinkGen(), b1 = biquad('bp', 650, .8), b2 = biquad('bp', 1700, 1), m = drift(.5, .7, 1.1), d = D[c]; for (let i = 0; i < len; i++) d[i] += b1(p()) * .5 * m() + b2(q()) * .22; }
+      events(95, len, sr, at => { const f0 = lr(320, 1500), t = lr(.006, .03) * sr, a = .16 / Math.sqrt(f0 / 320) * rr(.4, 1); let ph = 0; drop(D, at, t * 5, rr(-.9, .9), k => { ph += 2 * Math.PI * f0 * (1 + 2.2 * k / (t * 5)) / sr; return Math.sin(ph) * a * Math.min(1, k / 30) * Math.exp(-k / t); }); });
+      events(3, len, sr, at => { const t = rr(.02, .05) * sr, a = rr(.03, .07), bp = biquad('bp', rr(2200, 4200), 1.2); drop(D, at, t * 4, rr(-.7, .7), k => bp(R() * 2 - 1) * a * Math.exp(-k / t)); });
+    }),
+    // 壁爐：燒木頭的聲音一層一層疊起來
+    //   火焰低低的呼呼聲（慢慢起伏）＋火舌快速抖動的中音＋木柴裡的小氣泡一串一串爆開（劈啪）
+    //   ＋木頭裂開的「啪！」（很脆，後面帶一點木頭共鳴）＋樹脂冒出來的「嘶——」＋炭塊碎裂的叮叮聲＋偶爾一聲悶悶的「咚」
+    fire: () => loop(14, (D, len, sr) => {
+      const flick = curve(len, 1.6, .55, 1.1), flut = curve(len, 9, .25, 1), hiss = curve(len, .7, .4, 1);
+      for (let c = 0; c < 2; c++) { const b = brownGen(), p = pinkGen(), q = pinkGen(), lp = biquad('lp', 280, .7), mid = biquad('bp', 430, 1.2), bp = biquad('bp', 3200, .7), d = D[c]; for (let i = 0; i < len; i++) d[i] += lp(b()) * .9 * flick[i] + mid(q()) * .16 * flut[i] * flick[i] + bp(p()) * .045 * hiss[i]; }
+      const click = (t, a, w, pan) => { let last = 0; drop(D, t, w * 6, pan, k => { const x = (R() * 2 - 1) * a * Math.exp(-k / w), y = x - last * .7; last = x; return y; }); };
+      // 劈啪：一串 2～12 顆，大小、間隔都不一樣
+      events(6.5, len, sr, at => { const n = 2 + Math.floor(R() * 11), pan = rr(-.6, .6); for (let j = 0, t = at; j < n; j++, t += Math.floor(lr(.003, .035) * sr)) click(t, lr(.06, .75), lr(.0001, .0006) * sr, pan + rr(-.08, .08)); });
+      // 木頭裂開：一聲脆的，後面帶一點共鳴
+      events(.55, len, sr, at => { const a = rr(.7, 1.1), f = lr(1100, 2600), w = .012 * sr, pan = rr(-.5, .5); click(at, a, .0005 * sr, pan); let ph = 0; drop(D, at, w * 5, pan, k => { ph += 2 * Math.PI * f / sr; return Math.sin(ph) * a * .25 * Math.exp(-k / w); }); for (let j = 1; j < 4; j++) click(at + Math.floor(rr(.008, .06) * sr), a * rr(.2, .45), .0003 * sr, pan); });
+      // 樹脂嘶嘶：一段 0.8～2 秒細細的高音，慢慢冒出來再消失
+      events(.16, len, sr, at => { const n = Math.floor(rr(.8, 2.1) * sr), a = rr(.035, .07), bp2 = biquad('bp', rr(4800, 7200), 2.5), pan = rr(-.5, .5), wob = rr(5, 11); drop(D, at, n, pan, k => { const e = Math.sin(Math.PI * k / n); return bp2(R() * 2 - 1) * a * e * e * (.7 + .3 * Math.sin(2 * Math.PI * wob * k / sr)); }); });
+      // 炭塊碎裂：很短的叮
+      events(1.4, len, sr, at => { const f = lr(1800, 3800), w = rr(.008, .02) * sr, a = rr(.025, .06); let ph = 0; drop(D, at, w * 5, rr(-.7, .7), k => { ph += 2 * Math.PI * f / sr; return Math.sin(ph) * a * Math.exp(-k / w); }); });
+      // 柴火塌下去的悶響
+      events(.18, len, sr, at => { const a = rr(.45, .8); let ph = 0; drop(D, at, .11 * sr, rr(-.4, .4), k => { ph += 2 * Math.PI * 85 / sr; return ((k < 60 ? (R() * 2 - 1) : 0) * a + Math.sin(ph) * a * .5) * Math.exp(-k / (.03 * sr)); }); });
+    }),
+    // 森林的底：風吹過樹葉，一陣大一陣小＋很低的風聲；鳥叫另外即時排（不然 12 秒就會聽出重複）
+    forest: () => loop(16, (D, len, sr) => {
+      const gust = curve(len, .11, 0, 1);
+      for (let c = 0; c < 2; c++) { const p = pinkGen(), b = brownGen(), bp = biquad('bp', c ? 1300 : 1100, .55), lo = biquad('lp', 120, .7), d = D[c]; for (let i = 0; i < len; i++) d[i] += bp(p()) * (.12 + .5 * gust[i] * gust[i]) + lo(b()) * .25; }
+    }),
+    white: () => loop(6, (D, len) => { for (let c = 0; c < 2; c++) { const lp = biquad('lp', 9000, .7), d = D[c]; for (let i = 0; i < len; i++) d[i] = lp(R() * 2 - 1); } }),
+    brown: () => loop(8, (D, len) => { for (let c = 0; c < 2; c++) { const b = brownGen(), d = D[c]; for (let i = 0; i < len; i++) d[i] = b(); } })
   };
+  return MAKE[kind]();
+  }
+  // 背景執行緒：把上面的 SYNTH 原封不動送過去算；瀏覽器不支援就在原地算
+  const cache = {}, wait = {}; let worker = null;
+  function make(kind) {
+    if (cache[kind]) return Promise.resolve(cache[kind]); if (wait[kind]) return wait[kind];
+    const done = ([L, R]) => { const b = ctx.createBuffer(2, L.length, ctx.sampleRate); b.getChannelData(0).set(L); b.getChannelData(1).set(R); delete wait[kind]; return cache[kind] = b; };
+    try { if (!worker) { const u = URL.createObjectURL(new Blob([`const SYNTH = ${SYNTH.toString()}; onmessage = e => { const o = SYNTH(e.data.kind, e.data.sr); postMessage({ kind: e.data.kind, o }, [o[0].buffer, o[1].buffer]); };`], { type: 'text/javascript' })); worker = new Worker(u); worker.onmessage = e => { const w = wait[e.data.kind]; if (w) w.res(e.data.o); }; } } catch (e) { worker = null; }
+    let res; const pr = new Promise(r => { res = r; }).then(done); pr.res = res; wait[kind] = pr;
+    if (worker) worker.postMessage({ kind, sr: ctx.sampleRate }); else setTimeout(() => res(SYNTH(kind, ctx.sampleRate)), 0);
+    return pr;
+  }
+  const MAKE = { rain: 1, stream: 1, fire: 1, forest: 1, white: 1, brown: 1 };
+  const LEVEL = { rain: .75, stream: .7, fire: .85, forest: .55, white: .28, brown: .8 };   // 讓每一種聽起來差不多大聲
+
+  const R = Math.random, rr = (a, b) => a + (b - a) * R();   // 鳥叫用（SYNTH 裡面有自己一份）
+  // 森林的鳥：幾種不同的叫法，遠近、左右都不一樣，再加一點樹林裡的回音
+  let verb = null;
+  function reverb() {
+    if (verb) return verb; const sr = ctx.sampleRate, n = Math.round(sr * 1.8), b = ctx.createBuffer(2, n, sr);
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (R() * 2 - 1) * Math.pow(1 - i / n, 3) * .5; }
+    verb = ctx.createConvolver(); verb.buffer = b; return verb;
+  }
+  function note(out, t, f0, f1, dur, vol, vib = 0) {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    if (vib) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = vib; lg.gain.value = f0 * .04; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur + .02); }
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(.012, dur / 3)); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + .03);
+  }
+  const SONG = [
+    (o, t) => { let x = t, f = rr(2600, 3800); for (let i = 0, n = 4 + Math.floor(R() * 6); i < n; i++) { const d = rr(.04, .09), g = f * rr(.85, 1.25); note(o, x, f, g, d, .07, R() < .4 ? 28 : 0); f = Math.min(5200, Math.max(2200, g * rr(.9, 1.15))); x += d + rr(.01, .05); } },   // 小鳥唱一串
+    (o, t) => { const f = rr(6200, 7200); for (let i = 0, n = 2 + Math.floor(R() * 2); i < n; i++) note(o, t + i * .16, f, f * .97, .09, .035); note(o, t + .5, 3600, 3000, .12, .05); },                                       // 山雀：嘶嘶嘶－啾
+    (o, t) => { for (let i = 0; i < 3; i++) note(o, t + i * .42, 430, 390, .3, .045); },                                                                                                                                      // 遠方的斑鳩：咕咕咕
+    (o, t) => { chirp(2 + Math.floor(R() * 3), .8 + R() * .5, o); }                                                                                                                                                          // 雪糰自己的啾啾
+  ];
+  function birds(out) {
+    const wet = ctx.createGain(); wet.gain.value = .35; wet.connect(out); reverb().connect(wet); let alive = true, next = ctx.currentTime + 1;
+    const plan = () => {
+      if (!alive) return;
+      while (next < ctx.currentTime + 1.5) {   // 先排好接下來 1.5 秒的鳥叫：時間由音效時鐘決定，切到背景也準
+        const far = R(), p = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(), g = ctx.createGain(), lp = filt('lowpass', 9000 - far * 5500);
+        if (p.pan) p.pan.value = rr(-.85, .85); g.gain.value = 1 - far * .7; p.connect(lp); lp.connect(g); g.connect(out); g.connect(verb);
+        const k = R(), s = k < .45 ? 0 : k < .65 ? 1 : k < .78 ? 2 : 3; SONG[s](p, next); setTimeout(() => { p.disconnect(); }, (next - ctx.currentTime + 4) * 1000);
+        next += rr(1.6, 5.5) * (R() < .2 ? .35 : 1);   // 偶爾兩隻接著叫
+      }
+      setTimeout(plan, 500);
+    };
+    plan(); return () => { alive = false; wet.disconnect(); };
+  }
+
+  function play(kind, out) {
+    let s = null, stopBirds = null, live = true;
+    make(kind).then(b => { if (!live) return; s = ctx.createBufferSource(); const g = ctx.createGain(); s.buffer = b; s.loop = true; g.gain.value = LEVEL[kind]; s.connect(g); g.connect(out); s.start(); if (kind === 'forest') stopBirds = birds(out); });
+    return () => { live = false; if (s) s.stop(); if (stopBirds) stopBirds(); };
+  }
+  function filt(type, f, q = .7) { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; }
 
   function ambient(kind) {
     if (kind === ambKind && amb) return;
@@ -8987,17 +9052,18 @@ const SND = (() => {
       setTimeout(() => old.stop(), 1600);
     }
     ambKind = kind || '';
-    if (!kind || !ENGINES[kind] || !ok()) return;
-    buffers();
+    if (!kind || !MAKE[kind] || !ok()) return;
     const g = ctx.createGain(); g.gain.value = .0001; g.connect(master);
-    const stop = ENGINES[kind](g);
-    g.gain.setTargetAtTime(ambVol, ctx.currentTime, .6);
+    const stop = play(kind, g);
+    g.gain.setTargetAtTime(ambVol, ctx.currentTime + (cache[kind] ? 0 : .3), .6);
     amb = { g, stop };
   }
   function volume(v) { ambVol = v; if (amb) amb.g.gain.setTargetAtTime(v, ctx.currentTime, .1); }
+  // 背景先算好正在用、或使用者常用的那一種，按下去就能馬上播
+  function prepare(kind) { if (kind && MAKE[kind] && ctx) make(kind); }
 
   const AMB = [['', '關閉', '🔇'], ['rain', '雨聲', '🌧'], ['forest', '森林', '🌲'], ['stream', '溪流', '💧'], ['fire', '壁爐', '🔥'], ['white', '白噪音', '〰'], ['brown', '低頻噪音', '🌊']];
-  return { chirp, trill, fx, ambient, volume, on, AMB, get kind() { return ambKind; }, unlock() { armed = true; return ok(); } };
+  return { chirp, trill, fx, ambient, volume, prepare, on, AMB, get kind() { return ambKind; }, unlock() { armed = true; return ok(); } };
 })();
 </script>
 <script>
@@ -9672,7 +9738,7 @@ const App = (() => {
     if (b === 'FINISH') { if (CFG.ambAuto) SND.ambient(''); flashTitle('🎉 專注完成！'); setTimeout(loadHistory, 1500); }
     if (b === 'FAIL') { say(pick(LINES.fail), 4000); SND.fx.fail(); buzz([200]); if (CFG.ambAuto) SND.ambient(''); setTimeout(loadHistory, 1500); flashTitle('😢 任務失敗'); }
     if (b === 'BREAK') say(pick(LINES.brk), 4000);
-    if (b === 'IDLE' && a !== 'FAIL' && a !== 'FINISH' && a !== 'BREAK') { if (CFG.ambAuto) SND.ambient(''); setTimeout(loadHistory, 800); }
+    if (b === 'IDLE' && a !== 'FAIL' && a !== 'FINISH' && a !== 'BREAK') { if (CFG.ambAuto) { SND.ambient(''); SND.prepare(CFG.amb); } setTimeout(loadHistory, 800); }
     if (b === 'IDLE' && a === 'BREAK') { say('休息結束！要再來一輪嗎？'); SND.chirp(2); }
     if (b === 'ERROR') say('我好像哪裡怪怪的…請檢查 RC522 接線', 5000);
     if (!live) obs = b === 'FINISH' ? obs : null;
