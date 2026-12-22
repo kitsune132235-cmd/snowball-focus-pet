@@ -2136,8 +2136,9 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
   function script(now) {
     const el = (now - enter) / 1000;
     if (T < .4 && now - born < 1900) return ['hi'];   // 剛打開網頁：跟真的一樣，有人走近先嚇一跳、打招呼
-    if (T < .5 || (chap === 1 && S < TAP)) return ['idle'];
-    if (chap === 1 && S < TAP + .2) return ['hi'];
+    const s1 = T < .98 ? 0 : S;   // 卡片還在路上：還沒碰到就不能先開始專注
+    if (T < .5 || (chap === 1 && s1 < TAP)) return ['idle'];
+    if (chap === 1 && s1 < TAP + .2) return ['hi'];
     if (T < 1.5) return ['focus', 1500 - Math.min(el, 20)];
     if (T < 2.5) return ['focus', 780 - el % 300];
     if (T < 3.5) return dist < 15.5 ? ['close', 420] : dist > 60 ? ['away', 420, 30 - el % 28] : ['focus', 420 - el % 60];
@@ -2147,12 +2148,14 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
     return el < 2 ? ['hi'] : ['idle'];
   }
   // 卡片：從右邊拿過來 → 停在頭頂上 → 碰一下 → 拿起來 → 收回右邊。滑進來的時候跟著手指走，其他由 S 決定
-  const TAP = .18, CARD = [[205, -70, 208], [6, -8, 181], [2, -6, 153.1], [6, -8, 184], [215, -70, 214]], along = (a, b, t) => a.map((v, k) => mix(v, b[k], t));
+  let cardS = null;
+  const TAP = .18, CARD = [[330, -95, 232], [6, -8, 181], [2, -6, 153.1], [6, -8, 184], [330, -95, 238]], along = (a, b, t) => a.map((v, k) => mix(v, b[k], t));
   const cardAt = () => {
-    if (T < .5 || T >= 1.5 || chap !== 1) return null;
-    const come = ease((T - .5) / .5), down = Math.pow(ease(S / TAP), 1.4), lift = ease((S - .4) / .14), go = ease((S - .5) / .26), leave = ease((T - 1.04) / .36);
+    if (T < .3 || T >= 1.5 || (T > 1.02 && chap !== 1)) return null;
+    const s = T < .98 ? 0 : S;   // 還在滑進來的路上：電腦版這時候的 S 是 1，不能拿來用，不然卡片會在停下來那一刻突然冒出來
+    const come = ease((T - .3) / .7), down = Math.pow(ease(s / TAP), 1.4), lift = ease((s - .4) / .14), go = ease((s - .5) / .26), leave = ease((T - 1.04) / .36);
     let p = along(CARD[0], CARD[1], come); p = along(p, CARD[2], down); p = along(p, CARD[3], lift); p = along(p, CARD[4], Math.max(go, leave));
-    return { p, tilt: mix(mix(.34, .30, come), 0, down) + .3 * Math.max(lift, leave), a: clamp(come * 5) * (1 - clamp((Math.max(go, leave) - .7) / .3)), near: 1 - clamp((p[2] - 153) / 30) };
+    return { p, tilt: mix(mix(.34, .30, come), 0, down) + .3 * Math.max(lift, leave), a: clamp(come * 2.2) * (1 - clamp((Math.max(go, leave) - .7) / .3)), near: 1 - clamp((p[2] - 153) / 30) };
   };
   // ---------- 畫 ----------
   const lin = h => hex(h).map(v => Math.pow(v / 255, 2.2)), LINC = Object.fromEntries(Object.entries(Face.COL).map(([k, v]) => [k, lin(v)]));
@@ -2237,7 +2240,10 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
     if (dim[9] < .895) face(l, dim[9]);
 
     // 卡片
-    const card = cardAt(); if (card && card.a > .01) {
+    // 卡片自己用時間追上目標位置：滾輪一格一格跳的時候，卡片還是順順地動
+    const goal = cardAt(), kc = RM ? 1 : 1 - Math.exp(-dt * 11);
+    if (goal) { if (!cardS) cardS = { ...goal, a: 0 }; cardS.p = cardS.p.map((v, q) => mix(v, goal.p[q], kc)); cardS.tilt = mix(cardS.tilt, goal.tilt, kc); cardS.near = mix(cardS.near, goal.near, kc); cardS.a = mix(cardS.a, goal.a, kc); } else if (cardS) { cardS.a = mix(cardS.a, 0, kc); if (cardS.a < .01) cardS = null; }
+    const card = cardS; if (card && card.a > .01) {
       if (card.near > .01 && xNow === 0) { gl.depthMask(false); Q(4, [card.p[0], card.p[1] + 3, 151.25], [47, 7, 0], [-5, 31, 0], card.near * .34 * card.a, [0, 0, 0]); gl.depthMask(true); }   // 靠近時落在頭頂的影子
       const t = card.tilt, U = [42.8 * Math.cos(.16), 42.8 * Math.sin(.16), 0], n = [0, -Math.sin(t), Math.cos(t)], Vv = [-27 * Math.sin(.16) * Math.cos(t), 27 * Math.cos(.16) * Math.cos(t), 27 * Math.sin(t)]; gl.bindTexture(gl.TEXTURE_2D, tC); for (let i = 0; i < 5; i++) { const h = i * .2; Q(1, card.p.map((v, q) => v + n[q] * h), U, Vv, card.a, i < 4 ? [.55, .58, .72] : [1, 1, 1], [85.6, 54]); } }
 
