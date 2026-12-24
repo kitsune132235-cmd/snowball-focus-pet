@@ -1,0 +1,1468 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#f5f7fa"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<title>雪糰・洞洞板焊接圖</title>
+<style>
+  :root { --ink:#1f2933; --sub:#52606d; --line:#d9e2ec; --bg:#f5f7fa; --card:#fff; --ok:#2e7d32; --bad:#c62828; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.6 system-ui, "Microsoft JhengHei", "PingFang TC", sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 1240px; margin: auto; padding: 20px 16px 60px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 34px 0 10px; padding-bottom: 6px; border-bottom: 2px solid var(--line); }
+  p { margin: 6px 0; }
+  .sub { color: var(--sub); }
+  .badge { display: inline-block; padding: 4px 12px; border-radius: 99px; font-weight: 600; font-size: 14px; }
+  .badge.ok { background: #e8f5e9; color: var(--ok); }
+  .badge.bad { background: #ffebee; color: var(--bad); }
+  .views { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; }
+  .view { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px; flex: 1 1 540px; }
+  .view h3 { margin: 0 0 4px; font-size: 16px; }
+  .view svg { width: 100%; height: auto; display: block; }
+  /* 固定高度：內容變長變短時，下面的圖才不會跟著上下跳（滑鼠會指到別的東西） */
+  .info { position: sticky; top: 0; z-index: 5; background: #fffbea; border: 1px solid #f0e2a8; border-radius: 10px; padding: 8px 12px; margin-top: 12px; font-size: 14px; line-height: 1.5; height: calc(4.5em + 18px); overflow: hidden; }
+  .tools { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: 14px; }
+  .tools label { cursor: pointer; user-select: none; }
+  table { border-collapse: collapse; width: 100%; background: var(--card); font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #f0f4f8; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); gap: 14px; }
+  td, th { overflow-wrap: anywhere; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .card h4 { margin: 0 0 6px; font-size: 15px; }
+  ol.steps { list-style: none; padding: 0; margin: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 44px 10px 52px; margin: 8px 0; position: relative; cursor: pointer; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 12px; top: 10px; width: 28px; height: 28px; border-radius: 50%; background: #e3f2fd; color: #1565c0; font-weight: 700; display: grid; place-items: center; }
+  ol.steps li.sel { border-color: #1e88e5; box-shadow: 0 0 0 2px #bbdefb; }
+  ol.steps li.done { opacity: .55; }
+  ol.steps li.done::before { content: "✓"; background: #e8f5e9; color: var(--ok); }
+  ol.steps li b.t { font-size: 15px; }
+  ol.steps li input { position: absolute; right: 12px; top: 12px; width: 18px; height: 18px; }
+  .warn { background: #fff3e0; border: 1px solid #ffcc80; border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
+  code { background: #eef2f6; padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+  ul { margin: 6px 0; padding-left: 22px; }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+  /* svg */
+  .el { transition: opacity .15s; }
+  .dim .el { opacity: .12; }
+  .dim .el.on { opacity: 1; }
+  .hole { fill: #f6e7c8; stroke: #c9a45c; stroke-width: 1; }
+  .lbl { font-size: 8.5px; fill: #263238; paint-order: stroke; stroke: #fff; stroke-width: 2.5px; stroke-linejoin: round; }
+  .glbl { font-size: 11px; font-weight: 700; fill: #102a43; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+  .coord { font-size: 9px; fill: #829ab1; }
+  .hit { cursor: pointer; }
+  /* 分頁 */
+  .tabs { display: flex; gap: 6px; margin-top: 14px; }
+  .tab { font: inherit; font-size: 15px; padding: 7px 16px; border: 1px solid var(--line); background: #fff; border-radius: 10px 10px 0 0; cursor: pointer; color: var(--sub); }
+  .tab.on { background: #1e88e5; border-color: #1e88e5; color: #fff; font-weight: 600; }
+  /* 3D */
+  .v3d { background: var(--card); border: 1px solid var(--line); border-radius: 0 12px 12px 12px; padding: 10px; }
+  .bar3d { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; margin-bottom: 8px; }
+  .bar3d button, .bar3d select { font: inherit; font-size: 14px; padding: 4px 12px; border: 1px solid #c3d0db; background: #f5f8fb; border-radius: 8px; cursor: pointer; color: var(--ink); }
+  .bar3d button:hover { background: #e3f2fd; border-color: #90caf9; }
+  .bar3d label { cursor: pointer; user-select: none; }
+  .stage { position: relative; height: min(72vh, 640px); min-height: 360px; border-radius: 10px; overflow: hidden; background: radial-gradient(ellipse at 50% 35%, #ffffff 0%, #e9eef3 60%, #d5dee6 100%); touch-action: none; }
+  .stage canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+  .stage canvas.drag { cursor: grabbing; }
+  #lbl3d { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .l3 { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 10px; color: #102a43; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff; will-change: transform; transition: opacity .15s; }
+  .l3.coord { font-size: 9px; color: #4f6b7d; }
+  .l3.group { font-size: 11px; font-weight: 700; background: rgba(255,255,255,.82); padding: 0 5px; border-radius: 5px; text-shadow: none; border: 1px solid #d9e2ec; }
+  .l3.pin { font-size: 9px; color: #263238; }
+  .l3.wire { font-size: 10px; font-weight: 700; color: #fff; padding: 0 6px; border-radius: 8px; text-shadow: none; }
+  .l3.dim { opacity: .18; }
+  .hint3d { position: absolute; left: 10px; bottom: 8px; font-size: 12px; color: #52606d; background: rgba(255,255,255,.75); padding: 2px 8px; border-radius: 6px; pointer-events: none; }
+  .nogl { padding: 40px 20px; text-align: center; color: var(--sub); }
+  .one { font: inherit; font-weight: 700; padding: 1px 9px; border: 1px solid #90caf9; background: #e3f2fd; color: #0d47a1; border-radius: 7px; cursor: pointer; }
+  .one.on { background: #1e88e5; border-color: #1e88e5; color: #fff; }
+  #sheet, .awake { display: none; }
+  /* 手機：圖在上面、步驟固定在下面，一步一步按 */
+  @media (max-width: 700px) {
+    main { padding: 14px 12px 110px; }
+    .info { font-size: 13px; padding: 6px 10px; height: calc(4.5em + 14px); }
+    .awake { display: block; margin-top: 10px; font-size: 14px; }
+    .bar3d { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .bar3d > * { flex: none; }
+    .bar3d button, .bar3d select { padding: 7px 12px; }
+    .v3d { padding: 8px; }
+    .stage { height: 46vh; height: 46svh; min-height: 260px; }
+    .l3.dim { opacity: 0; }
+    .view { overflow-x: auto; flex-basis: 100%; }
+    .view svg { width: 640px; }
+    ol.steps li .one { padding: 4px 11px; margin: 2px 0; }
+    #sheet { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: #fff; border-radius: 16px 16px 0 0; box-shadow: 0 -4px 20px rgba(16,42,67,.2); padding-bottom: env(safe-area-inset-bottom); }
+    .sh-body { max-height: 27vh; max-height: 27svh; overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px 4px; font-size: 15px; }
+    .sh-body .one { padding: 4px 11px; margin: 2px 0; }
+    .sh-bar { display: flex; gap: 8px; padding: 8px 10px; }
+    .sh-bar button { font: inherit; min-height: 48px; border-radius: 12px; border: 1px solid #c3d0db; background: #f5f8fb; color: var(--ink); }
+    .sh-bar .ar { flex: 0 0 52px; font-size: 20px; }
+    .sh-bar .ar:disabled { opacity: .3; }
+    #shTitle { flex: 1; min-width: 0; font-size: 14px; line-height: 1.3; font-weight: 600; }
+    #shTitle small { display: block; font-weight: 400; color: var(--sub); }
+    #shDone { flex: 0 0 auto; padding: 0 14px; background: #2e7d32; border-color: #2e7d32; color: #fff; font-weight: 600; }
+    #shDone.is { background: #e8f5e9; color: var(--ok); }
+  }
+  @media print { .info, .tools, input, .tabs, .v3d, #sheet, .awake { display: none !important; } #v2d { display: block !important; } .view { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>雪糰・洞洞板焊接圖</h1>
+  <p class="sub">韌體 focus_pet_v11（彩色螢幕版）｜外殼 v7｜ESP32 DevKit 38P Type-C｜5 × 7 cm 玻纖洞洞板（18 × 24 孔）</p>
+  <p id="checkBadge"></p>
+
+  <div class="warn">
+    <b>焊之前先確認這兩件事：</b><br>
+    1. 把 ESP32 放到洞洞板上數一下，兩排腳<b>中間要剛好空 9 個孔</b>（腳距 25.4 mm）。有些便宜的板子比較窄、只空 8 個孔，這張圖就不能用了，請先回報。<br>
+    2. 對一下 ESP32 板子上印的腳位名稱：USB 朝上（朝 A1 那邊）時，<b>左上第一支是 CLK、右上第一支是 5V、右下最後一支是 3V3</b>。不一樣的話是不同廠牌的腳位，先不要焊。
+  </div>
+
+  <label class="awake"><input type="checkbox" id="awake" checked> 看步驟時螢幕保持亮著</label>
+
+  <div class="info" id="info">把滑鼠移到任何一條線、一支腳上，會標出整條連線；點下面的「焊接步驟」會標出那一步要焊的東西。</div>
+
+  <div id="viewer">
+    <div class="tabs">
+      <button class="tab on" data-tab="v3d">3D 預覽</button>
+      <button class="tab" data-tab="v2d">平面圖（正面／背面）</button>
+    </div>
+
+    <div id="v3d" class="v3d">
+      <div class="bar3d">
+        <button data-cam="iso">斜著看</button>
+        <button data-cam="top">正面（零件面）</button>
+        <button data-cam="bottom">背面（焊接面）</button>
+        <select id="espMode" title="ESP32">
+          <option value="in">ESP32 插著</option>
+          <option value="up">ESP32 拔起來</option>
+          <option value="off">ESP32 拿掉</option>
+        </select>
+        <label><input type="checkbox" id="tBridge" checked> 錫橋</label>
+        <label><input type="checkbox" id="tWire" checked> 飛線</label>
+        <label><input type="checkbox" id="tLabels" checked> 名稱</label>
+      </div>
+      <div class="stage" id="stage">
+        <canvas id="c3d"></canvas>
+        <div id="lbl3d"></div>
+        <div class="hint3d" id="hint3d">拖曳旋轉・滾輪縮放・右鍵或 Shift 拖曳平移｜放大可以看到每支腳的名字</div>
+      </div>
+      <p class="sub">尺寸照實物比例（板子 50 × 70 mm、ESP32 插在 8.5 mm 高的排母上）。正面看得到零件，翻到背面看得到
+        <span class="sw" style="background:#c9d0d6"></span>錫橋（銀色裸線）和
+        <span class="sw" style="background:#e53935"></span>飛線（有顏色的絕緣線）。座標 A～R、1～24 印在板子邊緣。</p>
+    </div>
+
+    <div id="v2d" hidden>
+      <div class="tools">
+        <label><input type="checkbox" id="tLabels2" checked> 腳位名稱</label>
+        <label><input type="checkbox" id="tGhost" checked> 背面顯示零件輪廓</label>
+        <label><input type="checkbox" id="tUnder"> 正面也顯示背面的線</label>
+      </div>
+      <div class="views">
+        <div class="view"><h3>零件面（正面，零件插這面）</h3><div id="vTop"></div></div>
+        <div class="view"><h3>焊接面（背面，翻過來看，左右相反）</h3><div id="vBot"></div></div>
+      </div>
+      <p class="sub">座標：欄 A～R、列 1～24，跟西洋棋盤一樣。正面左上角是 A1；翻到背面，A1 跑到右上角。
+        <span class="sw" style="background:#9aa5b1"></span>銀色粗線＝錫橋（裸線，貼著板子焊）
+        <span class="sw" style="background:#e53935"></span>彩色細線＝飛線（有外皮的線，可以交叉）</p>
+    </div>
+  </div>
+
+  <h2>腳位有改（韌體已經一起改好）</h2>
+  <p>為了讓大部分的線變成「隔壁孔直接連」，下面 8 支腳換了位置。<code>focus_pet_v11.ino</code> 和 <code>hw_test.ino</code> 都已經改成新的，<b>麵包板如果還要用，也要照新的接</b>。</p>
+  <table id="pinTable"></table>
+
+  <h2>材料</h2>
+  <table id="bom"></table>
+
+  <h2>焊接步驟（點一下會在圖上標出來，焊完打勾）</h2>
+  <p class="sub">順序是從最矮的零件開始，這樣板子翻過來放在桌上時零件不會掉。</p>  <ol class="steps" id="steps"></ol>
+
+  <h2>每個模組怎麼接（杜邦線母對母）</h2>
+  <p>排針的順序大部分跟模組上的腳一樣，整排杜邦線可以直接對插。<b>插之前還是看一下模組上印的字</b>，不同賣家的順序可能不一樣。</p>
+  <div class="grid2" id="modules"></div>
+
+  <h2>焊完先檢查，再插 ESP32</h2>
+  <ol>
+    <li><b>ESP32、模組都先不要插。</b>萬用表切到「嗶嗶」通路檔：
+      <ul>
+        <li>5V（O1 孔）對 GND（O6 孔）：不能一直嗶（剛碰到時短短嗶一下是電容在充電，正常）</li>
+        <li>3.3V（O19 孔）對 GND：不能嗶</li>
+        <li>5V 對 3.3V：不能嗶</li>
+      </ul>
+    </li>
+    <li>每一條飛線，量兩頭要嗶（表筆碰排針或母座的焊點）。</li>
+    <li>E 欄和 O 欄（ESP32 母座）旁邊的孔最容易不小心連到：照圖檢查 D、F、N、P 欄，<b>沒有畫線的地方不能有錫連過去</b>。特別是 E1～E3、O2～O4（ESP32 的 flash 腳，連到就開不了機）。</li>
+    <li>插上 ESP32（USB 朝 A1 那一邊），只接 USB：電腦看得到序列埠、燒得進 <code>hw_test</code>、輸入 <code>i</code> 看得到晶片資訊。</li>
+    <li>一次插一個模組，跑一次 <code>hw_test</code>：<code>l</code> 燈 → <code>t</code> 觸控 → <code>d</code> 溫濕度 → <code>u</code> 超音波 → <code>r</code> RC522 → <code>o</code> 彩色螢幕 → <code>m</code> DFPlayer。全部過了再燒 <code>focus_pet_v11</code>。</li>
+  </ol>
+
+  <h2>放進樹樁</h2>
+  <ul>
+    <li>板子用洞洞板四個角原本的固定孔，4 顆 M2 自攻螺絲鎖在底板的柱子上，USB 朝後面的缺口。<code>focus_pet_bird_v7.scad</code> 的柱子照實測孔距 46.5 × 66 mm（<code>PB_HOLE</code>）畫好了，底板要重印。</li>
+    <li>USB 缺口加高到 32 mm、加寬到 16 mm：ESP32 插在 8.5 mm 的排母上，它自己的排針底下還有 2.5 mm 塑膠墊，USB 頭中心離樹樁底大約 24 mm。<b>樹樁如果已經印好了</b>，用斜口鉗或銼刀把缺口往上修 10 mm，左右拿 USB 線頭比一下修到對準就好，不用重印。</li>
+    <li>DFPlayer 不放在板子上：用雙面泡棉膠貼在樹樁左側內壁、喇叭旁邊，SD 卡槽朝外方便換卡；喇叭線直接焊在 DFPlayer 的 SPK1、SPK2。</li>
+    <li>杜邦線長度：螢幕、RC522、觸控、RGB 燈要穿過樹樁頂的圓洞到鳥身裡，用 20 cm；超音波、溫濕度、DFPlayer 在樹樁裡，10 cm 就夠。</li>
+    <li>RGB 燈如果是<b>共陽極</b>（共用腳標「+」）：共用腳改接 3.3V（從 J4 的「+」用一分二的杜邦線分出來），J5 的「−」空著，韌體 <code>LED_COMMON_ANODE</code> 改成 <code>true</code>。</li>
+  </ul>
+</main>
+<div id="sheet">
+  <div class="sh-body" id="shBody" hidden></div>
+  <div class="sh-bar">
+    <button class="ar" id="shPrev" aria-label="上一步">←</button>
+    <button id="shTitle"></button>
+    <button id="shDone"></button>
+    <button class="ar" id="shNext" aria-label="下一步">→</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+const NC = 18, NR = 24;           // 5 × 7 cm 洞洞板：18 欄 × 24 列
+const COLS = 'ABCDEFGHIJKLMNOPQR';
+const nm = (c, r) => COLS[c] + (r + 1);
+let V3 = null;                    // 3D 預覽（最下面建立；WebGL 不能用時維持 null）
+const P = 20, MX = 150, MY = 62;  // 孔距（畫面像素）、左右／上下留白
+
+// 板子外框與固定孔（單位：孔距，以孔的座標表示）。板子 50 × 70 mm，固定孔距 46.5 × 66 mm（實測）
+const MM = 1 / 2.54;
+const CC = (NC - 1) / 2, CR = (NR - 1) / 2;
+const BOARD = { c0: CC - 25 * MM, c1: CC + 25 * MM, r0: CR - 35 * MM, r1: CR + 35 * MM };
+const MOUNT = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sy]) => [CC + sx * 23.25 * MM, CR + sy * 33 * MM]);
+
+// ---------- 連線（網路）名稱與顏色 ----------
+const NETS = {
+  '5V':       ['5V', '#e53935'],
+  '3V3':      ['3.3V', '#f57c00'],
+  'GND':      ['GND（接地）', '#263238'],
+  SCK:        ['SPI SCK（GPIO18，螢幕＋RC522 共用）', '#1e88e5'],
+  MOSI:       ['SPI MOSI（GPIO23，螢幕 SDA＋RC522 MOSI）', '#3949ab'],
+  MISO:       ['SPI MISO（GPIO19）', '#5e35b1'],
+  RC_SS:      ['RC522 SDA（GPIO5）', '#00897b'],
+  RC_RST:     ['RC522 RST（GPIO22）', '#00acc1'],
+  TFT_CS:     ['螢幕 CS（GPIO21）', '#8e24aa'],
+  TFT_DC:     ['螢幕 A0（GPIO2）', '#d81b60'],
+  TFT_RST:    ['螢幕 RESET（GPIO15）', '#6d4c41'],
+  TOUCH:      ['觸控 SIG（GPIO4）', '#43a047'],
+  DFP_TX:     ['DFPlayer TX → GPIO16', '#689f38'],
+  DFP_RX_ESP: ['GPIO17 → R6（1kΩ）', '#afb42b'],
+  DFP_RX:     ['R6 → DFPlayer RX', '#9e9d24'],
+  DHT:        ['溫濕度 OUT（GPIO13）', '#0097a7'],
+  LED_R_ESP:  ['GPIO14 → R1', '#e57373'],
+  LED_G_ESP:  ['GPIO27 → R2', '#81c784'],
+  LED_B_ESP:  ['GPIO26 → R3', '#64b5f6'],
+  LED_R:      ['R1 → 燈 R', '#c62828'],
+  LED_G:      ['R2 → 燈 G', '#2e7d32'],
+  LED_B:      ['R3 → 燈 B', '#1565c0'],
+  TRIG:       ['超音波 Trig（GPIO33）', '#546e7a'],
+  ECHO:       ['Echo 分壓後 → GPIO32', '#78909c'],
+  ECHO_5V:    ['超音波 Echo（5V，先經過 R4）', '#90a4ae'],
+};
+
+// ---------- ESP32（USB 朝上＝朝 A1 那邊）----------
+const ESP = { id: 'U1', cl: 4, cr: 14, r0: 0 };
+const ESP_L = ['CLK','SD0','SD1','15','2','0','4','16','17','5','18','19','GND','21','RX0','TX0','22','23','GND'];
+const ESP_R = ['5V','CMD','SD3','SD2','13','GND','12','14','27','26','25','33','32','35','34','VN','VP','EN','3V3'];
+const ESP_NET_L = { '15':'TFT_RST','2':'TFT_DC','4':'TOUCH','16':'DFP_TX','17':'DFP_RX_ESP','5':'RC_SS','18':'SCK','19':'MISO','GND':'GND','21':'TFT_CS','22':'RC_RST','23':'MOSI' };
+const ESP_NET_R = { '5V':'5V','13':'DHT','GND':'GND','14':'LED_R_ESP','27':'LED_G_ESP','26':'LED_B_ESP','33':'TRIG','32':'ECHO','3V3':'3V3' };
+
+// ---------- 公排針（插模組）----------
+const HDR = [
+  { id:'J1', name:'觸控 TTP223',    c:2,  r:5,  side:1,  pins:[['VCC','3V3'],['SIG','TOUCH'],['GND','GND']] },
+  { id:'J2', name:'螢幕 TFT',       c:0,  r:9,  side:-1, pins:[['LED','3V3'],['SCK','SCK'],['SDA','MOSI'],['A0','TFT_DC'],['RESET','TFT_RST'],['CS','TFT_CS'],['GND','GND'],['VCC','3V3']] },
+  { id:'J3', name:'RFID RC522',     c:2,  r:9,  side:1,  pins:[['SDA','RC_SS'],['SCK','SCK'],['MOSI','MOSI'],['MISO','MISO'],['IRQ',null],['GND','GND'],['RST','RC_RST'],['3.3V','3V3']] },
+  { id:'J4', name:'溫濕度 DHT22',   c:17, r:3,  side:1,  pins:[['+','3V3'],['OUT','DHT'],['−','GND']] },
+  { id:'J5', name:'RGB 燈',         c:17, r:6,  side:1,  pins:[['−','GND'],['R','LED_R'],['G','LED_G'],['B','LED_B']] },
+  { id:'J6', name:'超音波 HC-SR04', c:17, r:10, side:1,  pins:[['VCC','5V'],['Trig','TRIG'],['Echo','ECHO_5V'],['Gnd','GND']] },
+  { id:'J7', name:'DFPlayer',       c:3,  r:22, h:true,  pins:[['VCC','5V'],['RX','DFP_RX'],['TX','DFP_TX'],['GND','GND']] },
+];
+const hdrPin = (h, i) => h.h ? [h.c + i, h.r] : [h.c, h.r + i];
+
+// ---------- 電阻（R1～R5 直立、R6 平貼）、電容 ----------
+const B220 = ['#d32f2f','#d32f2f','#6d4c41'], B1K = ['#6d4c41','#111','#d32f2f'], B2K = ['#d32f2f','#111','#d32f2f'];
+const RES = [
+  { id:'R1', v:'220Ω', bands:B220, a:[15,7],  b:[16,7],  na:'LED_R_ESP', nb:'LED_R' },
+  { id:'R2', v:'220Ω', bands:B220, a:[15,8],  b:[16,8],  na:'LED_G_ESP', nb:'LED_G' },
+  { id:'R3', v:'220Ω', bands:B220, a:[15,9],  b:[16,9],  na:'LED_B_ESP', nb:'LED_B' },
+  { id:'R4', v:'1kΩ',  bands:B1K,  a:[15,12], b:[16,12], na:'ECHO',      nb:'ECHO_5V' },
+  { id:'R5', v:'2kΩ',  bands:B2K,  a:[15,13], b:[16,13], na:'ECHO',      nb:'GND' },
+  { id:'R6', v:'1kΩ',  bands:B1K,  a:[8,23],  b:[4,23],  na:'DFP_RX_ESP', nb:'DFP_RX' },
+];
+const CAP = { id:'C1', v:'470µF', p:[0,22], n:[0,21] };
+
+// ---------- 背面錫橋（裸線）----------
+const row = (r, c0, c1) => { const a = []; for (let c = c0; c <= c1; c++) a.push([c, r]); return a; };
+const col = (c, r0, r1) => { const a = []; for (let r = r0; r <= r1; r++) a.push([c, r]); return a; };
+const BARE = [
+  // 左邊：觸控、螢幕、RC522
+  ['b1',  'L', 'TOUCH',  row(6, 2, 4)],
+  ['b2',  'L', '3V3',    [[2,5],[1,5],[1,6],[1,7],[1,8],[1,9],[0,9]]],
+  ['b3',  'L', 'RC_SS',  row(9, 2, 4)],
+  ['b4',  'L', 'SCK',    row(10, 0, 4)],
+  ['b5',  'L', 'MOSI',   row(11, 0, 2)],
+  ['b6',  'L', 'MISO',   [[4,11],[3,11],[3,12],[2,12]]],
+  ['b7',  'L', 'GND',    [[2,14],[1,14],[1,15],[0,15]]],
+  ['b8',  'L', 'RC_RST', [[4,16],[3,16],[3,15],[2,15]]],
+  ['b9',  'L', '3V3',    row(16, 0, 2)],
+  // 下面：GND 匯流排、DFPlayer、電容
+  ['b10', 'F', 'GND',    col(4, 18, 21)],
+  ['b11', 'F', 'GND',    row(21, 0, 17)],
+  ['b12', 'F', '5V',     row(22, 0, 3)],
+  ['b13', 'F', 'GND',    [[6,22],[6,21]]],
+  ['b14', 'F', 'DFP_RX', [[4,22],[4,23]]],
+  // 右邊：溫濕度、RGB、超音波
+  ['b15', 'R', 'DHT',    row(4, 14, 17)],
+  ['b16', 'R', 'GND',    row(5, 14, 17)],
+  ['b17', 'R', 'GND',    [[16,5],[16,6],[17,6]]],
+  ['b18', 'R', 'LED_R_ESP', [[14,7],[15,7]]],
+  ['b19', 'R', 'LED_R',     [[16,7],[17,7]]],
+  ['b20', 'R', 'LED_G_ESP', [[14,8],[15,8]]],
+  ['b21', 'R', 'LED_G',     [[16,8],[17,8]]],
+  ['b22', 'R', 'LED_B_ESP', [[14,9],[15,9]]],
+  ['b23', 'R', 'LED_B',     [[16,9],[17,9]]],
+  ['b24', 'R', 'TRIG',   row(11, 14, 17)],
+  ['b25', 'R', 'ECHO',   [[14,12],[15,12],[15,13]]],
+  ['b26', 'R', 'ECHO_5V', [[16,12],[17,12]]],
+  ['b27', 'R', 'GND',    [[16,13],[17,13]]],
+  ['b28', 'R', 'GND',    col(17, 13, 21)],
+];
+
+// ---------- 飛線（有外皮的線，焊在背面）----------
+const WIRES = [
+  ['W1',  '5V',         [14,0],  [3,22],  'ESP32 5V → DFPlayer 排針 VCC'],
+  ['W2',  '5V',         [14,0],  [17,10], 'ESP32 5V → 超音波 VCC'],
+  ['W3',  '3V3',        [14,18], [0,16],  'ESP32 3.3V → 螢幕 VCC（第 17 列也接到 RC522 3.3V）'],
+  ['W4',  '3V3',        [14,18], [17,3],  'ESP32 3.3V → 溫濕度 +'],
+  ['W5',  '3V3',        [0,16],  [0,9],   '螢幕 VCC → 螢幕 LED（背光；B 欄也接到觸控 VCC）'],
+  ['W6',  'MOSI',       [4,17],  [2,11],  'GPIO23 → RC522 MOSI（第 12 列也接到螢幕 SDA）'],
+  ['W7',  'TFT_CS',     [4,13],  [0,14],  'GPIO21 → 螢幕 CS'],
+  ['W8',  'TFT_DC',     [4,4],   [0,12],  'GPIO2 → 螢幕 A0'],
+  ['W9',  'TFT_RST',    [4,3],   [0,13],  'GPIO15 → 螢幕 RESET'],
+  ['W10', 'GND',        [2,14],  [4,12],  'RC522 GND（也接螢幕 GND）→ ESP32 GND'],
+  ['W11', 'GND',        [2,7],   [4,12],  '觸控 GND → ESP32 GND'],
+  ['W12', 'DFP_TX',     [4,7],   [5,22],  'GPIO16 → DFPlayer 排針 TX'],
+  ['W13', 'DFP_RX_ESP', [4,8],   [8,23],  'GPIO17 → R6'],
+];
+
+// =====================================================================
+// 自動檢查：每個孔只能有一個零件腳；同一條連線要全部接通；不同連線不能碰在一起
+// =====================================================================
+const K = (c, r) => c + ',' + r;
+const inBoard = (c, r) => c >= 0 && c < NC && r >= 0 && r < NR;
+const occ = new Map();      // 孔 → { id, label, net }
+const errs = [];
+function place(c, r, o) {
+  if (!inBoard(c, r)) { errs.push(`${o.label} 在板子外面`); return; }
+  const k = K(c, r);
+  if (occ.has(k)) errs.push(`${nm(c, r)} 同時插了 ${occ.get(k).label} 和 ${o.label}`);
+  else occ.set(k, o);
+}
+const gp = p => /^\d+$/.test(p) ? 'GPIO' + p : p;
+ESP_L.forEach((p, i) => place(ESP.cl, ESP.r0 + i, { id:'U1', label:`ESP32 ${gp(p)}`, net: ESP_NET_L[p] || null }));
+ESP_R.forEach((p, i) => place(ESP.cr, ESP.r0 + i, { id:'U1', label:`ESP32 ${gp(p)}`, net: ESP_NET_R[p] || null }));
+HDR.forEach(h => h.pins.forEach(([l, n], i) => { const [c, r] = hdrPin(h, i); place(c, r, { id:h.id, label:`${h.id} ${h.name} ${l}`, net:n }); }));
+RES.forEach(x => { place(x.a[0], x.a[1], { id:x.id, label:`${x.id} ${x.v} 一端`, net:x.na }); place(x.b[0], x.b[1], { id:x.id, label:`${x.id} ${x.v} 另一端`, net:x.nb }); });
+place(CAP.p[0], CAP.p[1], { id:'C1', label:'C1 + 腳', net:'5V' });
+place(CAP.n[0], CAP.n[1], { id:'C1', label:'C1 − 腳', net:'GND' });
+
+const parent = {};
+const touch = k => { if (parent[k] === undefined) parent[k] = k; };
+const find = k => { touch(k); while (parent[k] !== k) { parent[k] = parent[parent[k]]; k = parent[k]; } return k; };
+const union = (a, b) => { const ra = find(a), rb = find(b); if (ra !== rb) parent[ra] = rb; };
+occ.forEach((o, k) => touch(k));
+const bareHoles = new Set();
+BARE.forEach(([id, g, net, hs]) => {
+  hs.forEach(([c, r], i) => {
+    if (!inBoard(c, r)) errs.push(`錫橋 ${id} 跑出板子`);
+    const k = K(c, r); touch(k); bareHoles.add(k);
+    if (i) {
+      const [pc, pr] = hs[i - 1];
+      if (Math.abs(pc - c) + Math.abs(pr - r) !== 1) errs.push(`錫橋 ${id} 在 ${nm(pc, pr)}→${nm(c, r)} 沒有相鄰`);
+      union(K(pc, pr), k);
+    }
+  });
+});
+WIRES.forEach(([id, net, a, b]) => {
+  [a, b].forEach(([c, r]) => { const k = K(c, r); if (!occ.has(k) && !bareHoles.has(k)) errs.push(`飛線 ${id} 的一頭 ${nm(c, r)} 沒有焊點可以焊`); touch(k); });
+  union(K(...a), K(...b));
+});
+// ESP32 板子上的 GND 本來就互相連通
+union(K(4, 12), K(4, 18)); union(K(4, 12), K(14, 5));
+
+const comp = new Map();     // 根 → { nets:Set, pins:[], holes:[] }
+Object.keys(parent).forEach(k => {
+  const r = find(k);
+  if (!comp.has(r)) comp.set(r, { nets: new Set(), pins: [], holes: [] });
+  const g = comp.get(r); g.holes.push(k);
+  const o = occ.get(k);
+  if (o) { g.pins.push(o); if (o.net) g.nets.add(o.net); }
+});
+comp.forEach(g => {
+  if (g.nets.size > 1) errs.push(`短路：${[...g.nets].map(n => NETS[n][0]).join('、')} 被連在一起`);
+  const empty = g.pins.filter(o => !o.net);
+  if (empty.length && g.holes.length > 1) errs.push(`${empty.map(o => o.label).join('、')} 應該是空腳，卻被接到別的地方`);
+});
+const netOf = k => { const g = comp.get(find(k)); return g && g.nets.size === 1 ? [...g.nets][0] : null; };
+BARE.forEach(([id, g, net, hs]) => { const n = netOf(K(...hs[0])); if (n !== net) errs.push(`錫橋 ${id} 應該是 ${net}，實際是 ${n}`); });
+WIRES.forEach(([id, net, a]) => { const n = netOf(K(...a)); if (n !== net) errs.push(`飛線 ${id} 應該是 ${net}，實際是 ${n}`); });
+const netComps = {};
+comp.forEach((g, r) => g.nets.forEach(n => (netComps[n] = netComps[n] || new Set()).add(r)));
+Object.entries(netComps).forEach(([n, s]) => { if (s.size > 1) errs.push(`${NETS[n][0]} 沒有全部接通（分成 ${s.size} 段）`); });
+const netPins = {};
+occ.forEach((o, k) => { if (o.net) { const [c, r] = k.split(',').map(Number); (netPins[o.net] = netPins[o.net] || []).push(`${o.label}（${nm(c, r)}）`); } });
+Object.entries(netPins).forEach(([n, l]) => { if (l.length < 2) errs.push(`${NETS[n][0]} 只有一支腳：${l[0]}`); });
+
+const badge = document.getElementById('checkBadge');
+badge.innerHTML = errs.length
+  ? `<span class="badge bad">自動檢查發現 ${errs.length} 個問題</span><br>` + errs.map(e => '・' + e).join('<br>')
+  : `<span class="badge ok">✓ 自動檢查通過：${Object.keys(netPins).length} 條連線全部接通、沒有短路、空腳都沒接到</span>`;
+
+// =====================================================================
+// 畫圖
+// =====================================================================
+const NS = 'http://www.w3.org/2000/svg';
+function view(bottom) {
+  const W = MX * 2 + NC * P, H = MY * 2 + NR * P;
+  const mc = c => bottom ? (NC - 1 - c) : c;
+  const X = c => MX + P / 2 + mc(c) * P;
+  const Y = r => MY + P / 2 + r * P;
+  const xr = (c0, c1) => { const a = X(c0), b = X(c1); return [Math.min(a, b), Math.abs(a - b)]; };
+  const s = [];
+  const cls = (net, id) => `el${net ? ' n-' + net : ''}${id ? ' i-' + id : ''}`;
+  const data = (net, id) => `data-net="${net || ''}" data-id="${id || ''}"`;
+  const out = side => (bottom ? -side : side);   // 背面左右相反
+
+  // 板子
+  const [bx, bw] = xr(BOARD.c0, BOARD.c1);
+  s.push(`<rect x="${bx}" y="${Y(BOARD.r0)}" width="${bw}" height="${Y(BOARD.r1) - Y(BOARD.r0)}" rx="4" fill="${bottom ? '#d9c7a0' : '#2e7d5b'}" fill-opacity="${bottom ? 1 : .32}" stroke="#7a8a6a"/>`);
+  for (let i = 0; i < NC; i++) {
+    s.push(`<text class="coord" x="${X(i)}" y="${Y(BOARD.r0) - 6}" text-anchor="middle">${COLS[i]}</text>`);
+    s.push(`<text class="coord" x="${X(i)}" y="${Y(BOARD.r1) + 13}" text-anchor="middle">${COLS[i]}</text>`);
+  }
+  for (let i = 0; i < NR; i++) {
+    s.push(`<text class="coord" x="14" y="${Y(i) + 3}" text-anchor="middle">${i + 1}</text>`);
+    s.push(`<text class="coord" x="${W - 14}" y="${Y(i) + 3}" text-anchor="middle">${i + 1}</text>`);
+  }
+  for (let c = 0; c < NC; c++) for (let r = 0; r < NR; r++) s.push(`<circle class="hole" cx="${X(c)}" cy="${Y(r)}" r="${bottom ? 5.2 : 4.2}"/>`);
+  MOUNT.forEach(([c, r]) => s.push(`<g class="${cls(null, 'mount')}" ${data(null, 'mount')}><circle cx="${X(c)}" cy="${Y(r)}" r="6.5" fill="#eceff1" stroke="#78909c" stroke-width="1.5"/><circle cx="${X(c)}" cy="${Y(r)}" r="3" fill="#455a64"/><title>洞洞板原本的固定孔（M2 螺絲鎖在底板柱子上）</title></g>`));
+
+  const ghost = bottom && document.getElementById('tGhost').checked;
+  const showLbl = document.getElementById('tLabels').checked;
+  const drawParts = !bottom || ghost;
+  const dash = bottom ? 'stroke-dasharray="4 3"' : '';
+
+  // ESP32
+  if (drawParts) {
+    const [x0, w] = xr(ESP.cl - 0.6, ESP.cr + 0.6);
+    const y0 = Y(-1.15), y1 = Y(20.4);
+    s.push(`<g class="${cls(null, 'U1')}" ${data(null, 'U1')}>`);
+    s.push(`<rect x="${x0}" y="${y0}" width="${w}" height="${y1 - y0}" rx="5" fill="${bottom ? 'none' : '#283593'}" fill-opacity=".88" stroke="#1a237e" stroke-width="1.5" ${dash}/>`);
+    const xm = (X(ESP.cl) + X(ESP.cr)) / 2;
+    if (!bottom) {
+      s.push(`<rect x="${xm - P * 0.8}" y="${Y(-1.6)}" width="${P * 1.6}" height="${P * 0.9}" rx="3" fill="#b0bec5" stroke="#546e7a"/>`);
+      s.push(`<text x="${xm}" y="${Y(-1.6) + 12}" font-size="8" text-anchor="middle" fill="#263238">USB-C</text>`);
+      s.push(`<rect x="${xm - P * 2.8}" y="${Y(17.6)}" width="${P * 5.6}" height="${Y(20.2) - Y(17.6)}" rx="3" fill="#5c6bc0" stroke="#9fa8da" stroke-dasharray="3 2"/>`);
+      s.push(`<text x="${xm}" y="${Y(19.1) + 3}" font-size="9" text-anchor="middle" fill="#e8eaf6">天線（下面不要放高的東西）</text>`);
+      s.push(`<text x="${xm}" y="${Y(8) + 4}" font-size="13" font-weight="700" text-anchor="middle" fill="#fff">ESP32</text>`);
+      s.push(`<text x="${xm}" y="${Y(9) + 4}" font-size="9" text-anchor="middle" fill="#c5cae9">插在 2 條 1×19 母座上</text>`);
+    } else {
+      s.push(`<text class="glbl" x="${xm}" y="${Y(9) + 4}" text-anchor="middle" opacity=".6">ESP32（在另一面）</text>`);
+    }
+    s.push(`</g>`);
+  }
+  // ESP32 腳
+  [[ESP.cl, ESP_L, ESP_NET_L, 1], [ESP.cr, ESP_R, ESP_NET_R, -1]].forEach(([c, list, nets, side]) => list.forEach((p, i) => {
+    const r = ESP.r0 + i, net = nets[p] || null;
+    const d = out(side);
+    s.push(`<g class="${cls(net, 'U1')} hit" ${data(net, 'U1')}>`);
+    if (drawParts) s.push(`<rect x="${X(c) - 6}" y="${Y(r) - 6}" width="12" height="12" fill="${bottom ? 'none' : '#111'}" stroke="#111" stroke-width="${bottom ? 1 : 0}"/>`);
+    s.push(`<circle cx="${X(c)}" cy="${Y(r)}" r="${bottom ? 5.2 : 2.6}" fill="${bottom ? '#e0b860' : '#d4af37'}" stroke="${bottom ? '#8d6e2a' : 'none'}"/>`);
+    if (showLbl) s.push(`<text class="lbl" x="${X(c) + d * 8}" y="${Y(r) + 3}" text-anchor="${d > 0 ? 'start' : 'end'}" ${!bottom ? 'style="fill:#fff;stroke:none"' : ''} opacity="${net ? 1 : .55}">${p}</text>`);
+    s.push(`<title>${nm(c, r)}：ESP32 ${p}${net ? '（' + NETS[net][0] + '）' : '（不用）'}</title></g>`);
+  }));
+
+  // 電阻
+  RES.forEach(x => {
+    const [ax, ay] = [X(x.a[0]), Y(x.a[1])], [bx2, by] = [X(x.b[0]), Y(x.b[1])];
+    const upright = Math.abs(x.a[0] - x.b[0]) + Math.abs(x.a[1] - x.b[1]) === 1;
+    s.push(`<g class="${cls(null, x.id)}" ${data(null, x.id)}>`);
+    if (drawParts) {
+      s.push(`<line x1="${ax}" y1="${ay}" x2="${bx2}" y2="${by}" stroke="#90a4ae" stroke-width="1.5" ${dash}/>`);
+      if (upright) {   // 直立：身體立在 b 那個孔，另一腳彎下來插 a
+        s.push(`<circle cx="${bx2}" cy="${by}" r="7" fill="${bottom ? 'none' : '#e8d5a8'}" stroke="#a1887f" ${dash}/>`);
+        if (!bottom) s.push(`<circle cx="${bx2}" cy="${by}" r="5" fill="none" stroke="${x.bands[2]}" stroke-width="1.5"/>`);
+        if (showLbl) s.push(`<text x="${bx2}" y="${by + 2.5}" font-size="6.5" font-weight="700" text-anchor="middle" fill="#3e2723">${x.id}</text>`);
+      } else {
+        const mx = (ax + bx2) / 2, len = Math.abs(bx2 - ax) * 0.6;
+        s.push(`<rect x="${mx - len / 2}" y="${ay - 5}" width="${len}" height="10" rx="5" fill="${bottom ? 'none' : '#e8d5a8'}" stroke="#a1887f" ${dash}/>`);
+        if (!bottom) x.bands.forEach((b, i) => s.push(`<rect x="${mx - len / 2 + 7 + i * 6}" y="${ay - 5}" width="3" height="10" fill="${b}"/>`));
+        if (showLbl) s.push(`<text class="lbl" x="${mx}" y="${ay - 7}" text-anchor="middle">${x.id} ${x.v}</text>`);
+      }
+    }
+    s.push(`<title>${x.id} ${x.v}${upright ? '（直立）' : ''}：${nm(...x.a)} ↔ ${nm(...x.b)}</title></g>`);
+  });
+  // 電容
+  {
+    const cx = X(CAP.p[0]), cy = (Y(CAP.p[1]) + Y(CAP.n[1])) / 2, R = P * 1.55;
+    s.push(`<g class="${cls(null, 'C1')}" ${data(null, 'C1')}>`);
+    if (drawParts) {
+      s.push(`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${bottom ? 'none' : '#37474f'}" fill-opacity=".85" stroke="#263238" ${dash}/>`);
+      if (!bottom) s.push(`<path d="M ${cx - R * 0.9} ${cy - 12} A ${R} ${R} 0 0 1 ${cx + R * 0.9} ${cy - 12}" fill="none" stroke="#cfd8dc" stroke-width="5"/>`);
+      if (showLbl) {
+        const d = out(1);
+        s.push(`<text class="lbl" x="${cx}" y="${cy - R - 3}" text-anchor="middle">C1 470µF</text>`);
+        s.push(`<text class="lbl" x="${cx + d * 9}" y="${Y(CAP.p[1]) + 3}" text-anchor="${d > 0 ? 'start' : 'end'}" style="font-weight:700">+</text>`);
+        s.push(`<text class="lbl" x="${cx + d * 9}" y="${Y(CAP.n[1]) + 3}" text-anchor="${d > 0 ? 'start' : 'end'}" style="font-weight:700">−</text>`);
+      }
+    }
+    s.push(`<title>C1 470µF：+ ${nm(...CAP.p)}、−（白條紋）${nm(...CAP.n)}</title></g>`);
+  }
+
+  // 排針
+  HDR.forEach(h => {
+    const first = hdrPin(h, 0), last = hdrPin(h, h.pins.length - 1);
+    if (drawParts) {
+      const [hx, hw] = xr(first[0] - 0.45, last[0] + 0.45);
+      s.push(`<rect class="${cls(null, h.id)}" ${data(null, h.id)} x="${hx}" y="${Y(first[1] - 0.45)}" width="${hw}" height="${Y(last[1] + 0.45) - Y(first[1] - 0.45)}" rx="2" fill="${bottom ? 'none' : '#212121'}" stroke="#212121" ${dash}/>`);
+    }
+    h.pins.forEach(([l, n], i) => {
+      const [c, r] = hdrPin(h, i);
+      s.push(`<g class="${cls(n, h.id)} hit" ${data(n, h.id)}><circle cx="${X(c)}" cy="${Y(r)}" r="${bottom ? 5.2 : 3}" fill="${bottom ? '#e0b860' : '#ffd54f'}" stroke="${bottom ? '#8d6e2a' : '#795548'}"/><title>${nm(c, r)}：${h.id} ${h.name} ${l}${n ? '（' + NETS[n][0] + '）' : '（不接）'}</title></g>`);
+      if (showLbl) {
+        let lx, ly = Y(r) + 3, anc = 'middle';
+        if (h.h) { lx = X(c); ly = Y(r) - 10; }
+        else { const d = out(h.side); lx = X(c) + d * 9; anc = d > 0 ? 'start' : 'end'; }
+        s.push(`<text class="lbl el${n ? ' n-' + n : ''} i-${h.id}" x="${lx}" y="${ly}" text-anchor="${anc}">${l}</text>`);
+      }
+    });
+    // 名稱
+    let gx, gy, anc = 'middle';
+    if (h.h) { gx = X(last[0]) + out(1) * 14; gy = Y(first[1]) + 4; anc = out(1) > 0 ? 'start' : 'end'; }
+    else if (h.c === NC - 1) { gx = X(h.c) + out(1) * 36; gy = Y(first[1]) + 4; anc = out(1) > 0 ? 'start' : 'end'; }
+    else if (h.id === 'J3') { gx = X(h.c); gy = Y(last[1]) + 22; }
+    else { gx = X(h.c); gy = Y(first[1]) - 13; }
+    s.push(`<text class="glbl el i-${h.id}" x="${gx}" y="${gy}" text-anchor="${anc}"${bottom ? ' style="font-size:9px;opacity:.8"' : ''}>${bottom ? h.id : h.id + ' ' + h.name}</text>`);
+  });
+
+  // 背面：錫橋與飛線
+  if (bottom || document.getElementById('tUnder').checked) {
+    const op = bottom ? 1 : .45;
+    BARE.forEach(([id, g, net, hs]) => {
+      const d = hs.map(([c, r], i) => `${i ? 'L' : 'M'} ${X(c)} ${Y(r)}`).join(' ');
+      s.push(`<g class="${cls(net, id)} hit" ${data(net, id)} opacity="${op}"><path d="${d}" fill="none" stroke="#5f6b76" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#c3ccd4" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>${hs.map(([c, r]) => `<circle cx="${X(c)}" cy="${Y(r)}" r="3" fill="#eef2f5"/>`).join('')}<title>錫橋 ${id}：${NETS[net][0]}（${nm(...hs[0])} → ${nm(...hs[hs.length - 1])}）</title></g>`);
+    });
+    const pills = [];
+    WIRES.forEach(([id, net, a, b, txt], wi) => {
+      const [x1, y1, x2, y2] = [X(a[0]), Y(a[1]), X(b[0]), Y(b[1])];
+      const dx = x2 - x1, dy = y2 - y1;
+      const short = Math.hypot(dx, dy) < P * 7;
+      const bend = (short ? 0.1 : 0.16 + (wi % 3) * 0.05) * (wi % 2 ? -1 : 1);
+      const cx = (x1 + x2) / 2 - dy * bend, cy = (y1 + y2) / 2 + dx * bend;
+      const colr = NETS[net][1];
+      const at = t => [(1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * cx + t * t * x2, (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * cy + t * t * y2];
+      // 標籤找一個不會跟別條線的標籤疊在一起的位置
+      let [mx, my] = at(0.5);
+      for (const t of [0.5, 0.35, 0.65, 0.25, 0.75, 0.15, 0.85]) {
+        const [px, py] = at(t);
+        if (pills.every(([qx, qy]) => Math.abs(qx - px) > 26 || Math.abs(qy - py) > 15)) { [mx, my] = [px, py]; break; }
+      }
+      pills.push([mx, my]);
+      s.push(`<g class="${cls(net, id)} hit" ${data(net, id)} opacity="${op}"><path d="M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/><path d="M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}" fill="none" stroke="${colr}" stroke-width="3" stroke-linecap="round"/><circle cx="${x1}" cy="${y1}" r="3.6" fill="${colr}"/><circle cx="${x2}" cy="${y2}" r="3.6" fill="${colr}"/><rect x="${mx - 12}" y="${my - 7}" width="24" height="13" rx="6" fill="${colr}"/><text x="${mx}" y="${my + 3}" font-size="9" font-weight="700" text-anchor="middle" fill="#fff">${id}</text><title>${id}：${txt}（${nm(...a)} → ${nm(...b)}）</title></g>`);
+    });
+  }
+  return `<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}">${s.join('')}</svg>`;
+}
+
+// ---------- 標示 ----------
+const info = document.getElementById('info');
+const isTouch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+if (isTouch) info.innerHTML = '點一下圖上的線或腳，會標出整條連線。要焊的時候，用畫面最下面的按鈕一步一步看。';
+const defaultInfo = info.innerHTML;
+let stepSel = null, oneSel = null;   // oneSel：只看某一條飛線
+// 平面圖的元素 → { id, net }（data-* 或 class 的 i-xxx、n-xxx）
+const elInfo = e => {
+  const c = e.getAttribute('class') || '';
+  return { id: e.dataset.id || (c.match(/\bi-(\S+)/) || [])[1] || '', net: e.dataset.net || (c.match(/\bn-(\S+)/) || [])[1] || '' };
+};
+// pred({ id, net }) → 要不要標出來；null = 全部恢復。平面圖和 3D 一起標
+function highlight(pred) {
+  document.querySelectorAll('.view svg').forEach(svg => {
+    svg.classList.toggle('dim', !!pred);
+    svg.querySelectorAll('.el').forEach(e => e.classList.toggle('on', !!pred && pred(elInfo(e))));
+  });
+  if (V3) V3.highlight(pred);
+}
+function netText(net) {
+  const pins = netPins[net] || [];
+  const wires = WIRES.filter(w => w[1] === net).map(w => w[0]);
+  const list = pins.length > 6 ? `${pins.slice(0, 6).join('、')}…共 ${pins.length} 支腳` : pins.join('、');   // GND 有十幾支，全列出來會被切掉
+  return `<b style="color:${NETS[net][1]}">${NETS[net][0]}</b>：${list}${wires.length ? `　｜飛線 ${wires.join('、')}` : ''}`;
+}
+function restore() {
+  if (oneSel) {
+    const w = WIRES.find(x => x[0] === oneSel);
+    highlight(o => o.id === oneSel);
+    info.innerHTML = `<b style="color:${NETS[w[1]][1]}">飛線 ${w[0]}</b>　焊在背面：<b>${nm(...w[2])} → ${nm(...w[3])}</b><br>${w[4]}`;
+  }
+  else if (stepSel) { const st = stepSel; highlight(o => st.sel.includes(o.id)); info.innerHTML = `<b>步驟：${st.t}</b>　${st.hint || ''}`; }
+  else { highlight(null); info.innerHTML = defaultInfo; }
+}
+function showNet(net) { highlight(o => o.net === net); info.innerHTML = netText(net); }
+function bindHover() {
+  document.querySelectorAll('.view svg .hit').forEach(e => {
+    e.addEventListener('mouseenter', () => { if (e.dataset.net) showNet(e.dataset.net); });
+    e.addEventListener('mouseleave', restore);
+  });
+}
+function draw() {
+  document.getElementById('vTop').innerHTML = view(false);
+  document.getElementById('vBot').innerHTML = view(true);
+  bindHover(); restore();
+}
+['tGhost', 'tUnder'].forEach(id => document.getElementById(id).addEventListener('change', draw));
+// 「名稱」開關 3D 和平面圖各有一個，兩個同步
+['tLabels', 'tLabels2'].forEach((id, i, all) => document.getElementById(id).addEventListener('change', e => {
+  document.getElementById(all[1 - i]).checked = e.target.checked;
+  draw(); if (V3) V3.refresh();
+}));
+
+// ---------- 分頁：3D／平面圖 ----------
+function setTab(t) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  document.getElementById('v3d').hidden = t !== 'v3d';
+  document.getElementById('v2d').hidden = t !== 'v2d';
+  if (t === 'v3d' && V3) V3.resize();
+}
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+// ---------- 腳位變更表 ----------
+document.getElementById('pinTable').innerHTML = `<tr><th>功能</th><th>原本</th><th>現在</th><th>為什麼</th></tr>` + [
+  ['螢幕 CS', 'GPIO32', 'GPIO21', '螢幕排針在左邊，左邊的腳拉線比較短'],
+  ['螢幕 A0（DC）', 'GPIO33', 'GPIO2', '同上（GPIO2 是開機腳，但接螢幕的輸入不影響開機；板子上的藍色小燈會跟著閃，正常）'],
+  ['RGB 燈 R', 'GPIO13', 'GPIO14', '三支燈腳排在一起，電阻可以並排'],
+  ['RGB 燈 G', 'GPIO14', 'GPIO27', '同上'],
+  ['RGB 燈 B', 'GPIO21', 'GPIO26', '原本在另一邊，要拉線跨過 ESP32'],
+  ['超音波 Trig', 'GPIO25', 'GPIO33', '跟排針同一列，直接連'],
+  ['超音波 Echo', 'GPIO26', 'GPIO32', '分壓電阻剛好放在旁邊'],
+  ['溫濕度 DHT22', 'GPIO27', 'GPIO13', '旁邊就是 GND，排針 + OUT − 連成一排'],
+].map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td><b>${r[2]}</b></td><td class="sub">${r[3]}</td></tr>`).join('') +
+`<tr><td colspan="4" class="sub">沒變的：RC522（SDA 5、RST 22）、SPI（SCK 18、MISO 19、MOSI 23）、DFPlayer（16、17）、觸控 4、螢幕 RESET 15</td></tr>`;
+
+// ---------- 材料 ----------
+document.getElementById('bom').innerHTML = `<tr><th>東西</th><th>數量</th><th>說明</th></tr>` + [
+  ['洞洞板 5 × 7 cm 玻纖（18 × 24 孔）', '1 片', '不用剪；四個角的固定孔拿來鎖螺絲'],
+  ['2.54 mm 排母（底下有金屬腳的那種）1 × 19', '2 條', 'ESP32 插在上面，壞了可以換。沒有 19P 就用 9P＋10P 頭尾接在一起（每邊一組）。注意不是杜邦線用的「膠殼」'],
+  ['2.54 mm 公排針 1 × 40', '1 條', '剪成 8、8、4、4、4、3、3（共 34 支）'],
+  ['電阻 220Ω', '3', 'RGB 燈限流（R1～R3，直立）。你的 HW-479 板上已經有三顆 150Ω，R1～R3 可以不焊，P8–Q8、P9–Q9、P10–Q10 各用一段剪下來的電阻腳連起來，燈會比較亮；已經焊了 220Ω 也能用，只是暗一點'],
+  ['電阻 1kΩ', '2', 'R4 超音波 Echo 分壓（直立）、R6 DFPlayer RX（平貼）'],
+  ['電阻 2kΩ', '1', 'R5 Echo 分壓（直立；沒有 2k 用 2.2kΩ，或兩顆 1kΩ 串起來）'],
+  ['電解電容 470µF 10V 以上', '1', 'C1，放在 5V，DFPlayer 大聲時不會讓 ESP32 重開機'],
+  ['絕緣單芯線 24～26 AWG（或 30 AWG 繞線）', '約 1 m', '飛線 W1～W13；紅色接 5V、橘色接 3.3V、黑色接 GND 比較好認'],
+  ['杜邦線 母對母', '20 cm × 23、10 cm × 11', '接模組'],
+  ['M2 × 6 自攻螺絲', '4', '把板子鎖在樹樁底板的柱子上'],
+  ['焊錫、助焊膏、斜口鉗、萬用表', '', '萬用表要有「嗶嗶」通路檔'],
+].map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td class="sub">${r[2]}</td></tr>`).join('');
+
+// ---------- 步驟 ----------
+const gIds = g => BARE.filter(b => b[1] === g).map(b => b[0]);
+const STEPS = [
+  { t:'做記號', sel:['mount'], hint:'零件面左上角是 A1',
+    d:'零件面左上角用麥克筆寫「A1」（欄 A～R 共 18 欄、列 1～24），之後全部照座標焊。板子不用剪。' },
+  { t:'電阻 R1～R6', sel:['R1','R2','R3','R4','R5','R6'], hint:'R1～R5 直立、R6 平貼',
+    d:'<b>R1～R5 直立</b>：電阻身體立在 Q 欄那個孔上，另一隻腳彎下來插旁邊的 P 欄。R1 220Ω（P8、Q8）、R2 220Ω（P9、Q9）、R3 220Ω（P10、Q10）——<b>你的 RGB 燈自帶電阻，R1～R3 可以改用電阻腳短接</b>、R4 1kΩ（P13、Q13）、R5 2kΩ（P14、Q14）。<br><b>R6 平貼</b>：1kΩ 腳彎成跨 4 格（10 mm），插 E24、I24。<br>色環：220Ω 紅紅棕、1kΩ 棕黑紅、2kΩ 紅黑紅，電阻沒有正反。<b>先不要剪腳</b>，剪下來的腳等一下當錫橋用。' },
+  { t:'ESP32 母座', sel:['U1'], hint:'E1～E19、O1～O19',
+    d:'兩條 1 × 19 母座先插在 ESP32 上，連 ESP32 一起放進 E1～E19 和 O1～O19（USB 朝 A1 那一邊），這樣兩排的距離才會剛好。翻過來先焊四個角，確認貼平再焊完全部，然後把 ESP32 拔下來（焊錫橋時才不會燙到它）。<br>沒有排母的話，也可以把 ESP32 底下本來的針直接插進 E、O 欄焊死（之後拆不下來，錫橋改成最後再焊）。' },
+  { t:'公排針', sel:['J1','J2','J3','J4','J5','J6','J7'], hint:'短腳朝下',
+    d:'短腳插進板子、長腳朝上。J1 觸控 1×3（C6～C8）、J2 螢幕 1×8（A10～A17）、J3 RC522 1×8（C10～C17）、J4 溫濕度 1×3（R4～R6）、J5 RGB 1×4（R7～R10）、J6 超音波 1×4（R11～R14）、J7 DFPlayer 1×4（D23～G23）。先焊一支腳，扶正再焊其他。J2、J3 只隔一格，杜邦頭剛好並排插得進去。' },
+  { t:'電容 C1', sel:['C1'], hint:'長腳 + 在 A23',
+    d:'470µF 長腳（+）插 A23，有白色條紋的短腳（−）插 A22。電容接反通電會爆開，焊之前再看一次。電容凸出板子邊緣一點沒關係。' },
+  { t:'背面錫橋：左邊（觸控、螢幕、RC522）', sel:gIds('L'), hint:'銀色線＝裸線',
+    d:'翻到背面，照「焊接面」的銀色線焊。相鄰兩個孔：兩個焊點各上錫，再補一點錫把它們連起來。3 個孔以上：拿剪下來的電阻腳沿著孔放平，每個孔都點焊一下。<br>第 11 列（A11～E11）是 SCK，同時接螢幕和 RC522；第 12 列 A12～C12 是 MOSI；第 17 列 A17～C17 是 3.3V。B6～B10 那條 3.3V 從觸控 VCC 接到螢幕 LED。<b>D 欄緊貼 ESP32 的腳，沒畫線的地方不能連到</b>。' },
+  { t:'背面錫橋：右邊（溫濕度、RGB、超音波）', sel:gIds('R'), hint:'P 欄、Q 欄是電阻腳',
+    d:'第 5 列（O5～R5）是溫濕度 OUT，第 6 列（O6～R6）是 GND，Q6→Q7→R7 也是 GND；R 欄從 R14 一路往下到 R22 是 GND。R4、R5 的 P 欄腳（P13、P14）要連在一起，再連到 O13。<b>O2～O4 是 ESP32 的 flash 腳，旁邊的 P2～P4 不能有錫</b>。' },
+  { t:'背面錫橋：下面（GND 匯流排、DFPlayer、電容）', sel:gIds('F'), hint:'第 22 列是 GND',
+    d:'第 22 列（A22～R22）整條是 GND 匯流排，E19→E22 把 ESP32 的 GND 接下來。第 23 列 A23～D23 是 5V（電容 + 到 DFPlayer VCC）。E23→E24 接 R6。' },
+  { t:'飛線 W1～W13', sel:WIRES.map(w => w[0]), hint:'有外皮的線，可以交叉',
+    d:'點編號可以只看那一條。有外皮的單芯線，兩頭剝 3 mm，焊在背面那兩支腳的焊點上，線貼著板子走、不要經過四個角的固定孔（底下有柱子）。W1、W2 都從 ESP32 5V（O1）出發；W3、W4 都從 3.3V（O19）出發；W10、W11 都焊到 ESP32 GND（E13），同一個焊點焊兩條沒關係。' + WIRES.map(w => `<br><button type="button" class="one" data-one="${w[0]}">${w[0]}</button>（${NETS[w[1]][0].split('（')[0]}）${w[4]}：${nm(...w[2])} → ${nm(...w[3])}`).join('') },
+];
+STEPS.forEach((s, i) => { s.cam = i === 0 ? 'top' : i < 5 ? 'iso' : 'bottom'; });   // 3D 跟著轉到那一面
+const store = {   // 用 file:// 或預覽開啟時 localStorage 可能不能用
+  get() { try { return JSON.parse(localStorage.getItem('pb18-steps') || '[]'); } catch (e) { return []; } },
+  set(v) { try { localStorage.setItem('pb18-steps', JSON.stringify(v)); } catch (e) {} },
+};
+const done = store.get();
+const ol = document.getElementById('steps');
+STEPS.forEach((st, i) => {
+  const li = document.createElement('li');
+  li.innerHTML = `<b class="t">${st.t}</b><input type="checkbox" ${done[i] ? 'checked' : ''}><div>${st.d}</div>`;
+  if (done[i]) li.classList.add('done');
+  li.addEventListener('click', e => {
+    if (e.target.tagName === 'INPUT') { setDone(i, e.target.checked); return; }
+    if (e.target.dataset.one) { pickOne(i, e.target.dataset.one); return; }
+    selectStep(stepSel === st ? -1 : i);
+  });
+  ol.appendChild(li);
+});
+
+// ---------- 選步驟：電腦點清單，手機用下面固定的按鈕 ----------
+const $ = id => document.getElementById(id);
+const phone = () => !!(window.matchMedia && matchMedia('(max-width: 700px)').matches);
+let cur = Math.max(0, STEPS.findIndex((s, i) => !done[i]));   // 手機打開時接著上次焊到的地方
+function setDone(i, v) {
+  done[i] = v; store.set(done);
+  ol.children[i].classList.toggle('done', v);
+  ol.children[i].querySelector('input').checked = v;
+  drawSheet();
+}
+function showPicture(cam) {
+  if (!phone()) { $('viewer').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  const flat = $('v3d').hidden, box = flat ? $(cam === 'bottom' ? 'vBot' : 'vTop').parentNode : $('stage');
+  let top = box.getBoundingClientRect().top;
+  if (flat) {   // 平面圖比手機寬：捲到這一步要焊的地方
+    const rs = [...box.querySelectorAll('svg .el.on')].map(e => e.getBoundingClientRect()).filter(r => r.width || r.height);
+    if (rs.length) {
+      const l = Math.min(...rs.map(r => r.left)), r = Math.max(...rs.map(r => r.right)), b = box.getBoundingClientRect();
+      box.scrollTo({ left: box.scrollLeft + (l + r) / 2 - b.left - box.clientWidth / 2, behavior: 'smooth' });
+      top = Math.max(top, Math.min(...rs.map(r => r.top)) - 34);
+    }
+  }
+  window.scrollTo({ top: top + window.scrollY - info.offsetHeight - 8, behavior: 'smooth' });
+}
+function selectStep(i) {
+  stepSel = i < 0 ? null : STEPS[i]; oneSel = null;
+  if (i >= 0) {
+    cur = i;
+    if (V3 && !$('v3d').hidden) V3.view(STEPS[i].cam);
+    keepAwake();
+  }
+  [...ol.children].forEach((x, k) => x.classList.toggle('sel', k === i));
+  $('shBody').scrollTop = 0;
+  drawSheet(); restore();
+  if (i >= 0) showPicture(STEPS[i].cam);
+}
+function pickOne(i, id) {
+  const same = oneSel === id;
+  if (stepSel !== STEPS[i]) selectStep(i);
+  oneSel = same ? null : id;
+  document.querySelectorAll('.one').forEach(b => b.classList.toggle('on', b.dataset.one === oneSel));
+  restore(); showPicture(STEPS[i].cam);
+}
+function drawSheet() {
+  const st = STEPS[cur], open = stepSel === st, body = $('shBody');
+  if (body.dataset.i !== String(cur)) { body.innerHTML = st.d; body.dataset.i = cur; }
+  if (!oneSel) document.querySelectorAll('.one.on').forEach(b => b.classList.remove('on'));
+  body.hidden = !open;
+  $('shTitle').innerHTML = `<small>步驟 ${cur + 1}／${STEPS.length}${open ? '' : '・看說明'}</small>${st.t.split('（')[0]}`;
+  $('shDone').textContent = done[cur] ? '✓ 已焊' : '焊好了';
+  $('shDone').classList.toggle('is', !!done[cur]);
+  $('shPrev').disabled = cur === 0; $('shNext').disabled = cur === STEPS.length - 1;
+}
+$('shPrev').addEventListener('click', () => selectStep(cur - 1));
+$('shNext').addEventListener('click', () => selectStep(cur + 1));
+$('shTitle').addEventListener('click', () => selectStep(stepSel === STEPS[cur] ? -1 : cur));
+$('shDone').addEventListener('click', () => {
+  if (done[cur]) { setDone(cur, false); return; }
+  setDone(cur, true);
+  if (cur < STEPS.length - 1) selectStep(cur + 1);
+});
+$('shBody').addEventListener('click', e => { if (e.target.dataset.one) pickOne(cur, e.target.dataset.one); });
+drawSheet();
+
+// 手上拿著烙鐵時螢幕不要自己關掉（要 https 才有用；不支援就算了）
+let lock = null;
+async function keepAwake() {
+  if (!phone() || !$('awake').checked || !stepSel || lock || !navigator.wakeLock) return;
+  try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } catch (e) { lock = null; }
+}
+$('awake').addEventListener('change', e => { if (e.target.checked) keepAwake(); else if (lock) lock.release(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+
+// ---------- 模組接線表 ----------
+const MOD_NOTE = {
+  J1: '<b>不能整排直插，前兩條要交叉</b>：模組的順序是 IO、VCC、GND，跟板子不同。C6（3.3V）接模組的 VCC，C7（SIG）接 IO，C8 接 GND。安裝時背面的銀色圓片朝外殼、壓在鋁箔上，有零件和同心圓的那面朝裡面。背面三個焊點先剪短、貼絕緣膠帶，鋁箔碰到會短路',
+  J2: '整排 8 條直接對插（模組上從 LED 排到 VCC）。LED 是背光，接 3.3V。螢幕背面如果有「J1」兩個小焊墊：VCC 接 3.3V 時用錫把 J1 連起來（跳過板子上的穩壓 IC），不然畫面可能偏暗或閃',
+  J3: '整排 8 條直接對插。IRQ 不用接。只能接 3.3V，接 5V 會燒掉',
+  J4: '你的 AM2302 模組順序就是「+ out −」，3 條直接對插。裝進樹樁時排針朝上、格柵那面朝通風孔，排針往內彎一點，杜邦頭才放得下。只有 4 支腳的裸 DHT22：1 VCC、2 DATA、4 GND，DATA 和 VCC 之間要加 10kΩ',
+  J5: '你的 HW-479 是共陰極，順序 −、R、G、B，4 條直接對插。板上已有 150Ω，R1～R3 可以改成短接線。共陽極見最下面「放進樹樁」',
+  J6: '整排 4 條直接對插。Echo 是 5V，板子上已經用 R4、R5 降到 3.3V',
+  J7: '缺口朝上、SD 卡座朝自己，看左邊那一排（從缺口那頭往下數）：第 1 支 VCC、第 2 支 RX、第 3 支 TX、第 7 支 GND，前三條可以對插。喇叭線直接焊在同一排的第 6 支 SPK1、第 8 支 SPK2',
+};
+document.getElementById('modules').innerHTML = HDR.map(h => `<div class="card"><h4>${h.id} ${h.name}</h4><table><tr><th>板子上</th><th>接到模組</th><th>連到</th></tr>${h.pins.map(([l, n], i) => `<tr><td>${nm(...hdrPin(h, i))}</td><td><b>${l}</b></td><td class="sub">${n ? NETS[n][0] : '不接'}</td></tr>`).join('')}</table><p class="sub">${MOD_NOTE[h.id] || ''}</p></div>`).join('');
+
+// =====================================================================
+// 3D 預覽：純 WebGL，不用外部函式庫，沒網路也能開（單位 mm）
+//   x 往右（A → R）、y 往上（零件面朝上）、z 往前（第 1 列 → 第 24 列）
+// =====================================================================
+try { V3 = (() => {
+  const canvas = document.getElementById('c3d');
+  const stage = document.getElementById('stage');
+  const lblBox = document.getElementById('lbl3d');
+  let gl = null;
+  try { gl = canvas.getContext('webgl', { antialias: true }) || canvas.getContext('experimental-webgl'); } catch (e) { gl = null; }
+  if (!gl) {
+    stage.innerHTML = '<p class="nogl">這個瀏覽器不能顯示 3D（不支援 WebGL），請改看「平面圖」。</p>';
+    return null;
+  }
+
+  const PITCH = 2.54, BT = 1.6;          // 孔距、板厚
+  const SOCK = 8.5, SPACER = 2.5;        // 排母高度、ESP32 自己排針的塑膠墊
+  const EB = SOCK + SPACER;              // ESP32 電路板底面的高度
+  const FOV = 35 * Math.PI / 180;
+  const wx = c => (c - CC) * PITCH, wz = r => (r - CR) * PITCH;
+  const rgb = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+  const COL = {
+    board: rgb('#3f8f66'), pad: rgb('#d6dade'), hole: rgb('#131313'), plastic: rgb('#1f1f1f'), gold: rgb('#d9b24a'),
+    tin: rgb('#c6cbd0'), solder: rgb('#d6dbdf'), espPcb: rgb('#22306a'), modPcb: rgb('#2b2b2b'), can: rgb('#c4c9cf'),
+    body: rgb('#d9c49a'), cap: rgb('#24396c'), stripe: rgb('#d6dce4'), capTop: rgb('#cdd2d7'), copper: rgb('#c87533'), black: rgb('#151515'),
+  };
+
+  // ---------- 狀態 ----------
+  let W = 0, H = 0, dpr = 1;
+  let yaw = 0, pitch = 1, dist = 150, target = [0, 2, 0];
+  let proj, view, nmat, pv;
+  let espMode = 'in', espOff = 0, showWire = true, showBridge = true;
+  let hl = null, anim = null, queued = false, dirty = true, hoverPos = null, lastKey = '';
+  let curView = 'iso', touched = false;  // 使用者還沒自己轉過 → 視窗大小變了就重新對準
+  let lost = false;                      // 顯示卡重置、手機切到背景太久，WebGL 會被瀏覽器收回
+  canvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault(); lost = true;
+    stage.insertAdjacentHTML('beforeend', '<p class="nogl" style="position:absolute;inset:0;margin:0;background:rgba(245,247,250,.92)">3D 畫面被瀏覽器暫停了，重新整理網頁就會回來。</p>');
+  });
+
+  // ---------- 向量、矩陣（WebGL 用的直行排列）----------
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const len = a => Math.hypot(a[0], a[1], a[2]);
+  const nrm = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  const perp = ax => nrm(cross(ax, Math.abs(ax[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
+  const M4 = {
+    mul(a, b) { const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; },
+    persp(f, a, n, fa) { const t = 1 / Math.tan(f / 2), nf = 1 / (n - fa); return new Float32Array([t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (fa + n) * nf, -1, 0, 0, 2 * fa * n * nf, 0]); },
+    rotX(a) { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]); },
+    rotY(a) { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]); },
+    trans(x, y, z) { return new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1]); },
+    xf(m, v) { const o = [0, 0, 0, 0]; for (let j = 0; j < 4; j++) o[j] = m[j] * v[0] + m[4 + j] * v[1] + m[8 + j] * v[2] + m[12 + j] * v[3]; return o; },
+    inv(m) {
+      const [a00, a01, a02, a03, a10, a11, a12, a13, a20, a21, a22, a23, a30, a31, a32, a33] = m;
+      const b00 = a00 * a11 - a01 * a10, b01 = a00 * a12 - a02 * a10, b02 = a00 * a13 - a03 * a10, b03 = a01 * a12 - a02 * a11,
+            b04 = a01 * a13 - a03 * a11, b05 = a02 * a13 - a03 * a12, b06 = a20 * a31 - a21 * a30, b07 = a20 * a32 - a22 * a30,
+            b08 = a20 * a33 - a23 * a30, b09 = a21 * a32 - a22 * a31, b10 = a21 * a33 - a23 * a31, b11 = a22 * a33 - a23 * a32;
+      let det = b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06;
+      if (!det) return null;
+      det = 1 / det;
+      return new Float32Array([
+        (a11 * b11 - a12 * b10 + a13 * b09) * det, (a02 * b10 - a01 * b11 - a03 * b09) * det, (a31 * b05 - a32 * b04 + a33 * b03) * det, (a22 * b04 - a21 * b05 - a23 * b03) * det,
+        (a12 * b08 - a10 * b11 - a13 * b07) * det, (a00 * b11 - a02 * b08 + a03 * b07) * det, (a32 * b02 - a30 * b05 - a33 * b01) * det, (a20 * b05 - a22 * b02 + a23 * b01) * det,
+        (a10 * b10 - a11 * b08 + a13 * b06) * det, (a01 * b08 - a00 * b10 - a03 * b06) * det, (a30 * b04 - a31 * b02 + a33 * b00) * det, (a21 * b02 - a20 * b04 - a23 * b00) * det,
+        (a11 * b07 - a10 * b09 - a12 * b06) * det, (a00 * b09 - a01 * b07 + a02 * b06) * det, (a31 * b01 - a30 * b03 - a32 * b00) * det, (a20 * b03 - a21 * b01 + a22 * b00) * det,
+      ]);
+    },
+  };
+
+  // ---------- 網格：每個頂點 = 位置 3 + 法線 3 + 顏色 3 + 亮面 1 ----------
+  class Mesh {
+    constructor() { this.d = []; }
+    v(p, n, c, s) { this.d.push(p[0], p[1], p[2], n[0], n[1], n[2], c[0], c[1], c[2], s); }
+    tri(a, b, c, n, col, s) { this.v(a, n, col, s); this.v(b, n, col, s); this.v(c, n, col, s); }
+    quad(a, b, c, d, n, col, s) { this.tri(a, b, c, n, col, s); this.tri(a, c, d, n, col, s); }
+    box(cx, cy, cz, sx, sy, sz, col, s = 0) {
+      const x0 = cx - sx / 2, x1 = cx + sx / 2, y0 = cy - sy / 2, y1 = cy + sy / 2, z0 = cz - sz / 2, z1 = cz + sz / 2;
+      this.quad([x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], [0, 1, 0], col, s);
+      this.quad([x0, y0, z0], [x0, y0, z1], [x1, y0, z1], [x1, y0, z0], [0, -1, 0], col, s);
+      this.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], col, s);
+      this.quad([x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [x1, y0, z0], [0, 0, -1], col, s);
+      this.quad([x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [1, 0, 0], col, s);
+      this.quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], col, s);
+    }
+    // 圓柱 p0 → p1；a0～a1 只畫一部分（電容的白色條紋）
+    cyl(p0, p1, r, col, s = 0, seg = 12, caps = true, a0 = 0, a1 = Math.PI * 2) {
+      const ax = nrm(sub(p1, p0)), u = perp(ax), w = cross(ax, u);
+      const dir = a => add(mul(u, Math.cos(a)), mul(w, Math.sin(a)));
+      for (let i = 0; i < seg; i++) {
+        const d0 = dir(a0 + (a1 - a0) * i / seg), d1 = dir(a0 + (a1 - a0) * (i + 1) / seg);
+        const q0 = add(p0, mul(d0, r)), q1 = add(p0, mul(d1, r)), q2 = add(p1, mul(d1, r)), q3 = add(p1, mul(d0, r));
+        this.v(q0, d0, col, s); this.v(q1, d1, col, s); this.v(q2, d1, col, s);
+        this.v(q0, d0, col, s); this.v(q2, d1, col, s); this.v(q3, d0, col, s);
+        if (caps) { this.tri(p0, q1, q0, mul(ax, -1), col, s); this.tri(p1, q3, q2, ax, col, s); }
+      }
+    }
+    // 球（sy < 1 壓扁，焊點用）
+    sphere(c, r, col, s = 0, sy = 1, seg = 10, rings = 6) {
+      const pt = (i, j) => {
+        const th = j / rings * Math.PI, ph = i / seg * Math.PI * 2;
+        const n = [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)];
+        return [[c[0] + n[0] * r, c[1] + n[1] * r * sy, c[2] + n[2] * r], nrm([n[0], n[1] / sy, n[2]])];
+      };
+      for (let i = 0; i < seg; i++) for (let j = 0; j < rings; j++) {
+        const a = pt(i, j), b = pt(i + 1, j), e = pt(i + 1, j + 1), d = pt(i, j + 1);
+        this.v(a[0], a[1], col, s); this.v(b[0], b[1], col, s); this.v(e[0], e[1], col, s);
+        this.v(a[0], a[1], col, s); this.v(e[0], e[1], col, s); this.v(d[0], d[1], col, s);
+      }
+    }
+    // 水平圓環（焊墊、孔），r0 = 0 就是圓片
+    ring(cx, y, cz, r0, r1, ny, col, s = 0, seg = 12) {
+      const p = (r, a) => [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r];
+      for (let i = 0; i < seg; i++) {
+        const a0 = i / seg * Math.PI * 2, a1 = (i + 1) / seg * Math.PI * 2;
+        this.quad(p(r0, a0), p(r1, a0), p(r1, a1), p(r0, a1), [0, ny, 0], col, s);
+      }
+    }
+    // 沿著一串點的管子（線、錫橋、電阻腳）
+    tube(pts0, r, col, s = 0, seg = 8) {
+      const pts = pts0.filter((p, i) => i === 0 || len(sub(p, pts0[i - 1])) > 1e-4);
+      if (pts.length < 2) return;
+      const fr = [];
+      let u = null;
+      for (let i = 0; i < pts.length; i++) {
+        const t = nrm(sub(pts[Math.min(i + 1, pts.length - 1)], pts[Math.max(i - 1, 0)]));
+        if (u) { u = sub(u, mul(t, dot(u, t))); if (len(u) < 1e-4) u = perp(t); } else u = perp(t);
+        u = nrm(u);
+        fr.push([u, cross(t, u)]);
+      }
+      const d = (f, a) => add(mul(f[0], Math.cos(a)), mul(f[1], Math.sin(a)));
+      for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < seg; k++) {
+        const a0 = k / seg * Math.PI * 2, a1 = (k + 1) / seg * Math.PI * 2;
+        const n00 = d(fr[i], a0), n01 = d(fr[i], a1), n10 = d(fr[i + 1], a0), n11 = d(fr[i + 1], a1);
+        const q00 = add(pts[i], mul(n00, r)), q01 = add(pts[i], mul(n01, r)), q10 = add(pts[i + 1], mul(n10, r)), q11 = add(pts[i + 1], mul(n11, r));
+        this.v(q00, n00, col, s); this.v(q01, n01, col, s); this.v(q11, n11, col, s);
+        this.v(q00, n00, col, s); this.v(q11, n11, col, s); this.v(q10, n10, col, s);
+      }
+    }
+  }
+  // 折線的轉角改成小圓弧（錫橋、電阻腳彎折的地方）
+  function roundPoly(pts, rad, n = 4) {
+    if (pts.length < 3) return pts;
+    const out = [pts[0]];
+    for (let i = 1; i < pts.length - 1; i++) {
+      const p = pts[i], da = sub(pts[i - 1], p), db = sub(pts[i + 1], p), la = len(da), lb = len(db);
+      const r = Math.min(rad, la / 2, lb / 2);
+      const p0 = add(p, mul(da, r / la)), p1 = add(p, mul(db, r / lb));
+      for (let k = 0; k <= n; k++) { const t = k / n; out.push(add(add(mul(p0, (1 - t) * (1 - t)), mul(p, 2 * (1 - t) * t)), mul(p1, t * t))); }
+    }
+    out.push(pts[pts.length - 1]);
+    return out;
+  }
+
+  // ---------- 著色器 ----------
+  const VS = `
+attribute vec3 aP; attribute vec3 aN; attribute vec3 aC; attribute float aS;
+uniform mat4 uP; uniform mat4 uV; uniform mat3 uN; uniform vec3 uOff;
+varying vec3 vN; varying vec3 vC; varying vec3 vV; varying float vS;
+void main() {
+  vec4 p = uV * vec4(aP + uOff, 1.0);
+  vV = p.xyz; vN = uN * aN; vC = aC; vS = aS;
+  gl_Position = uP * p;
+}`;
+  const FS = `
+precision mediump float;
+varying vec3 vN; varying vec3 vC; varying vec3 vV; varying float vS;
+uniform float uDim; uniform float uHl; uniform float uTint; uniform float uPickMode; uniform vec3 uPick;
+void main() {
+  if (uPickMode > 0.5) { gl_FragColor = vec4(uPick, 1.0); return; }
+  vec3 n = normalize(vN);
+  vec3 v = normalize(-vV);
+  if (dot(n, v) < 0.0) n = -n;
+  vec3 l1 = normalize(vec3(-0.35, 0.6, 0.72));
+  vec3 l2 = normalize(vec3(0.55, -0.25, 0.5));
+  float d = max(dot(n, l1), 0.0) * 0.72 + max(dot(n, l2), 0.0) * 0.28;
+  float sp = pow(max(dot(n, normalize(l1 + v)), 0.0), 36.0) * vS;
+  vec3 c = vC * (0.34 + d) + vec3(sp * 0.9);
+  c = mix(c, vec3(1.0, 0.7, 0.16) * (0.45 + d * 0.8) + vec3(sp * 0.6), uTint * 0.65);   // 被標出來的錫橋、焊點變金黃色
+  c = mix(c, vec3(0.72, 0.75, 0.79), uDim * 0.78);
+  c += uHl * vec3(0.06, 0.06, 0.03);
+  gl_FragColor = vec4(c, 1.0);
+}`;
+  function shader(type, src) {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, shader(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+  const A = {}, U = {};
+  ['aP', 'aN', 'aC', 'aS'].forEach(n => { A[n] = gl.getAttribLocation(prog, n); gl.enableVertexAttribArray(A[n]); });
+  ['uP', 'uV', 'uN', 'uOff', 'uDim', 'uHl', 'uTint', 'uPickMode', 'uPick'].forEach(n => { U[n] = gl.getUniformLocation(prog, n); });
+  gl.enable(gl.DEPTH_TEST);
+
+  // ---------- 場景物件 ----------
+  const ents = [], lbls = [];
+  function ent(o, build) {
+    const m = new Mesh(); build(m);
+    o.n = m.d.length / 10;
+    o.buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, o.buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(m.d), gl.STATIC_DRAW);
+    o.idx = ents.length;
+    const k = o.idx + 1;
+    o.pick = [(k & 255) / 255, (k >> 8 & 255) / 255, (k >> 16 & 255) / 255];
+    ents.push(o);
+    return o;
+  }
+  function label(text, p, o = {}) {
+    const el = document.createElement('div');
+    el.className = 'l3 ' + (o.kind || 'pin');
+    el.textContent = text;
+    if (o.bg) el.style.background = o.bg;
+    el.style.display = 'none';
+    lblBox.appendChild(el);
+    lbls.push({ el, p, side: o.side || 'top', kind: o.kind || 'pin', id: o.id || '', net: o.net || '', grp: o.grp || '', vis: false });
+  }
+  const joint = (m, x, z) => m.sphere([x, -BT, z], 1.0, COL.solder, 0.85, 0.6, 12, 6);
+  const SIDES = [[0.02, 'top'], [-BT - 0.02, 'bot']];
+
+  // 板子＋每個孔（兩面都有焊墊）
+  ent({ id: '', board: true }, m => {
+    m.box(0, -BT / 2, 0, 50, BT, 70, COL.board, 0.08);
+    for (let c = 0; c < NC; c++) for (let r = 0; r < NR; r++) {
+      const x = wx(c), z = wz(r);
+      m.ring(x, 0.025, z, 0.48, 0.95, 1, COL.pad, 0.55); m.ring(x, 0.025, z, 0, 0.48, 1, COL.hole, 0, 8);
+      m.ring(x, -BT - 0.025, z, 0.48, 0.95, -1, COL.pad, 0.55); m.ring(x, -BT - 0.025, z, 0, 0.48, -1, COL.hole, 0, 8);
+    }
+  });
+  // 座標（印在板子外圍，兩面都有）
+  SIDES.forEach(([y, side]) => {
+    for (let c = 0; c < NC; c++) { label(COLS[c], [wx(c), y, -36.8], { kind: 'coord', side }); label(COLS[c], [wx(c), y, 36.8], { kind: 'coord', side }); }
+    for (let r = 0; r < NR; r++) { label(String(r + 1), [-26.8, y, wz(r)], { kind: 'coord', side }); label(String(r + 1), [26.8, y, wz(r)], { kind: 'coord', side }); }
+  });
+  // 四個角的固定孔
+  ent({ id: 'mount', info: '洞洞板原本的固定孔（M2 自攻螺絲鎖在底板的柱子上）' }, m => MOUNT.forEach(([c, r]) => {
+    const x = wx(c), z = wz(r);
+    [[0.03, 1], [-BT - 0.03, -1]].forEach(([y, ny]) => { m.ring(x, y, z, 1.1, 2.0, ny, COL.pad, 0.6, 20); m.ring(x, y, z, 0, 1.1, ny, rgb('#0b0b0b'), 0, 16); });
+  }));
+
+  // ESP32 的母座（排母，焊在板子上）
+  [ESP.cl, ESP.cr].forEach(c => ent({ id: 'U1', info: `ESP32 的母座（排母 1×19，${nm(c, ESP.r0)}～${nm(c, ESP.r0 + 18)}）` }, m => {
+    const z0 = wz(ESP.r0) - 1.27, z1 = wz(ESP.r0 + 18) + 1.27;
+    m.box(wx(c), SOCK / 2, (z0 + z1) / 2, 2.5, SOCK, z1 - z0, COL.plastic, 0.12);
+    for (let i = 0; i < 19; i++) m.box(wx(c), SOCK + 0.01, wz(ESP.r0 + i), 1.1, 0.02, 1.1, rgb('#5a5a5a'), 0);
+  }));
+  // ESP32 本體（可以拔起來、拿掉）
+  const espX = (wx(ESP.cl) + wx(ESP.cr)) / 2, zA = wz(-1.2), zB = wz(20.4), top = EB + 1.6;
+  ent({ id: 'U1', grp: 'esp', info: 'ESP32 DevKit 38P（插在母座上，USB 朝後面）' }, m => {
+    m.box(espX, EB + 0.8, (zA + zB) / 2, wx(14.6) - wx(3.4), 1.6, zB - zA, COL.espPcb, 0.15);
+    [ESP.cl, ESP.cr].forEach(c => {
+      m.box(wx(c), SOCK + SPACER / 2, wz(ESP.r0 + 9), 2.5, SPACER, 19 * PITCH, COL.black, 0.1);   // 自己排針的塑膠墊
+      for (let i = 0; i < 19; i++) m.box(wx(c), SOCK - 3, wz(ESP.r0 + i), 0.64, 6, 0.64, COL.gold, 0.8);   // 插進母座的針
+    });
+    const mz0 = zB - 25.5;                                                            // WROOM 模組（天線朝前）
+    m.box(espX, top + 0.4, mz0 + 12.75, 18, 0.8, 25.5, COL.modPcb, 0.1);
+    m.box(espX, top + 2.0, mz0 + 10.3, 16, 2.4, 17.6, COL.can, 0.75);
+    for (let k = 0; k < 5; k++) m.box(espX - 6 + k * 3, top + 0.82, zB - 3, 0.6, 0.04, 4.4, COL.gold, 0.6);
+    m.box(espX, top + 0.82, zB - 0.9, 12.6, 0.04, 0.6, COL.gold, 0.6);
+    m.box(espX, top + 1.6, zA + 2.6, 9, 3.2, 7.4, rgb('#b9bec4'), 0.85);              // USB-C
+    m.box(espX, top + 1.6, zA - 1.05, 7.2, 1.6, 0.1, rgb('#333333'), 0);
+    [-1, 1].forEach(sx => {                                                           // EN、BOOT 按鈕
+      m.box(espX + sx * 8.6, top + 0.75, zA + 5, 4.2, 1.5, 3.2, rgb('#c0c4c8'), 0.6);
+      m.box(espX + sx * 8.6, top + 1.8, zA + 5, 2.2, 0.8, 1.6, rgb('#202020'), 0.1);
+    });
+    m.box(espX + 2.5, top + 0.5, zA + 13, 5, 1.0, 5, COL.black, 0.2);               // USB 晶片
+    m.box(espX - 5, top + 0.8, zA + 13, 6.5, 1.6, 3.5, COL.black, 0.2);              // 穩壓 IC
+    m.box(espX - 5, top + 0.8, zA + 10.6, 3.2, 1.0, 1.2, rgb('#9aa0a6'), 0.5);
+  });
+  label('ESP32', [espX, top + 3.6, zB - 15], { kind: 'group', grp: 'esp', id: 'U1' });
+  label('USB-C', [espX, top + 3.6, zA + 2.6], { kind: 'pin', grp: 'esp', id: 'U1' });
+  // ESP32 每支腳：背面的焊點（hover 看得到是哪支腳）
+  [[ESP.cl, ESP_L, ESP_NET_L, 1], [ESP.cr, ESP_R, ESP_NET_R, -1]].forEach(([c, list, nets, dir]) => list.forEach((p, i) => {
+    const r = ESP.r0 + i, net = nets[p] || null;
+    ent({ id: 'U1', net, solder: true, info: `${nm(c, r)}：ESP32 ${gp(p)}${net ? '' : '（不用）'}` }, m => {
+      m.box(wx(c), -1.5, wz(r), 0.64, 3.0, 0.64, COL.tin, 0.7);
+      joint(m, wx(c), wz(r));
+    });
+    label(p, [wx(c) + dir * 2.4, top + 0.02, wz(r)], { kind: 'pin', side: 'top', grp: 'esp', id: 'U1', net });
+    label(p, [wx(c) + dir * 2.4, -BT - 0.12, wz(r)], { kind: 'pin', side: 'bot', id: 'U1', net });
+  }));
+
+  // 公排針
+  HDR.forEach(h => {
+    const n = h.pins.length, first = hdrPin(h, 0), last = hdrPin(h, n - 1);
+    const cx = (wx(first[0]) + wx(last[0])) / 2, cz = (wz(first[1]) + wz(last[1])) / 2;
+    ent({ id: h.id, info: `${h.id} ${h.name}（公排針 1×${n}，${nm(...first)}～${nm(...last)}）` }, m =>
+      m.box(cx, 1.25, cz, h.h ? n * PITCH - 0.06 : 2.48, 2.5, h.h ? 2.48 : n * PITCH - 0.06, COL.plastic, 0.1));
+    h.pins.forEach(([l, net], i) => {
+      const [c, r] = hdrPin(h, i), x = wx(c), z = wz(r);
+      ent({ id: h.id, net, solder: true, info: `${nm(c, r)}：${h.id} ${h.name} ${l}${net ? '' : '（不接）'}` }, m => {
+        m.box(x, 2.75, z, 0.64, 11.5, 0.64, COL.gold, 0.8);
+        joint(m, x, z);
+      });
+      const off = h.h ? [0, -2.3] : [(h.side || 1) * 2.1, 0];
+      label(l, [x + off[0], 8.7, z + off[1]], { kind: 'pin', side: 'top', id: h.id, net });
+      label(l, [x + off[0], -BT - 0.12, z + off[1]], { kind: 'pin', side: 'bot', id: h.id, net });
+    });
+    const gpos = h.h ? [cx, 12.5, cz - 3.4] : h.id === 'J3' ? [wx(last[0]), 12.5, wz(last[1]) + 3.4] : [wx(first[0]), 12.5, wz(first[1]) - 3.4];
+    label(`${h.id} ${h.name}`, gpos, { kind: 'group', side: 'top', id: h.id });
+    label(h.id, [wx(first[0]), -BT - 2.6, wz(first[1]) - 2.8], { kind: 'group', side: 'bot', id: h.id });
+  });
+
+  // 電阻：R1～R5 直立（身體在 b 那一孔，另一腳從上面彎下來插 a）、R6 平貼
+  RES.forEach(x => {
+    const up = Math.abs(x.a[0] - x.b[0]) + Math.abs(x.a[1] - x.b[1]) === 1;
+    const [ax, az, bx, bz] = [wx(x.a[0]), wz(x.a[1]), wx(x.b[0]), wz(x.b[1])];
+    const bands = [...x.bands, '#c9a227'].map(rgb);
+    ent({ id: x.id, info: `${x.id} ${x.v}（${up ? '直立' : '平貼'}）：${nm(...x.a)}、${nm(...x.b)}` }, m => {
+      if (up) {
+        const y0 = 1.0, y1 = 7.3, R = 1.2;
+        m.cyl([bx, y0, bz], [bx, y1, bz], R, COL.body, 0.2, 14);
+        bands.forEach((b, i) => { const y = y1 - 1.1 - i * 1.0 - (i === 3 ? 1.4 : 0); m.cyl([bx, y - 0.32, bz], [bx, y + 0.32, bz], R + 0.03, b, 0.1, 14, false); });
+        m.cyl([bx, -2.6, bz], [bx, y0, bz], 0.3, COL.tin, 0.6, 6, false);
+        const pts = [[bx, y1, bz], [bx, y1 + 1.2, bz]];
+        for (let k = 0; k <= 10; k++) {
+          const t = k / 10 * Math.PI;
+          pts.push([(bx + ax) / 2 + Math.cos(t) * (bx - ax) / 2, y1 + 1.2 + Math.sin(t) * 1.0, (bz + az) / 2 + Math.cos(t) * (bz - az) / 2]);
+        }
+        pts.push([ax, -2.6, az]);
+        m.tube(pts, 0.3, COL.tin, 0.6, 6);
+      } else {
+        const dir = nrm([bx - ax, 0, bz - az]), mid = [(ax + bx) / 2, 1.25, (az + bz) / 2];
+        const p0 = add(mid, mul(dir, -3.15)), p1 = add(mid, mul(dir, 3.15));
+        m.cyl(p0, p1, 1.2, COL.body, 0.2, 14);
+        bands.forEach((b, i) => { const o = -2.1 + i * 1.0 + (i === 3 ? 1.4 : 0); m.cyl(add(mid, mul(dir, o - 0.3)), add(mid, mul(dir, o + 0.3)), 1.23, b, 0.1, 14, false); });
+        [[p0, [ax, 1.25, az]], [p1, [bx, 1.25, bz]]].forEach(([pe, ph]) => m.tube(roundPoly([pe, ph, [ph[0], -2.6, ph[2]]], 0.8), 0.3, COL.tin, 0.6, 6));
+      }
+    });
+    [[x.a, x.na], [x.b, x.nb]].forEach(([p, net]) => ent({ id: x.id, net, solder: true, info: `${nm(...p)}：${x.id} ${x.v} 的腳` }, m => joint(m, wx(p[0]), wz(p[1]))));
+    label(`${x.id} ${x.v}`, up ? [bx, 9.4, bz] : [(ax + bx) / 2, 3.2, (az + bz) / 2], { kind: 'pin', side: 'top', id: x.id });
+  });
+
+  // 電解電容（白色條紋那一側是 −）
+  {
+    const x = wx(CAP.p[0]), zp = wz(CAP.p[1]), zn = wz(CAP.n[1]), zc = (zp + zn) / 2, y0 = 0.6, y1 = 12.1, R = 4;
+    ent({ id: 'C1', info: `C1 470µF：長腳 + 在 ${nm(...CAP.p)}，白色條紋 − 在 ${nm(...CAP.n)}` }, m => {
+      m.cyl([x, y0, zc], [x, y1, zc], R, COL.cap, 0.35, 32);
+      m.cyl([x, y0 + 0.3, zc], [x, y1 - 0.3, zc], R + 0.02, COL.stripe, 0.2, 6, false, -0.45, 0.45);   // 角度 0 朝 −z（− 腳那邊）
+      m.cyl([x, y1, zc], [x, y1 + 0.05, zc], R - 0.35, COL.capTop, 0.6, 32);
+      m.cyl([x, -2.6, zp], [x, y0, zp], 0.3, COL.tin, 0.6, 6, false);
+      m.cyl([x, -2.6, zn], [x, y0, zn], 0.3, COL.tin, 0.6, 6, false);
+    });
+    ent({ id: 'C1', net: '5V', solder: true, info: `${nm(...CAP.p)}：C1 + 腳` }, m => joint(m, x, zp));
+    ent({ id: 'C1', net: 'GND', solder: true, info: `${nm(...CAP.n)}：C1 − 腳` }, m => joint(m, x, zn));
+    label('C1 470µF', [x, y1 + 1.2, zc], { kind: 'group', side: 'top', id: 'C1' });
+  }
+
+  // 背面：錫橋（裸線）
+  BARE.forEach(([id, g, net, hs]) => ent({ id, net, grp: 'bridge', info: `錫橋 ${id}：${nm(...hs[0])} → ${nm(...hs[hs.length - 1])}` }, m => {
+    const pts = hs.map(([c, r]) => [wx(c), -BT - 0.45, wz(r)]);
+    if (pts.length > 1) m.tube(roundPoly(pts, 0.9), 0.42, COL.solder, 0.9, 8);
+    hs.forEach(([c, r]) => m.sphere([wx(c), -BT, wz(r)], 1.05, COL.solder, 0.9, 0.62, 12, 6));
+  }));
+  // 背面：飛線（有外皮，比錫橋低一點，可以交叉）
+  WIRES.forEach(([id, net, a, b, txt], wi) => {
+    const [x1, z1, x2, z2] = [wx(a[0]), wz(a[1]), wx(b[0]), wz(b[1])];
+    const dx = x2 - x1, dz = z2 - z1, L = Math.hypot(dx, dz);
+    const bend = (L < 7 * PITCH ? 0.1 : 0.16 + (wi % 3) * 0.05) * (wi % 2 ? -1 : 1);
+    const cx = (x1 + x2) / 2 - dz * bend, cz = (z1 + z2) / 2 + dx * bend;
+    const depth = 3.4 + (wi % 4) * 0.55;
+    const at = t => [(1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * cx + t * t * x2, (1 - t) * (1 - t) * z1 + 2 * (1 - t) * t * cz + t * t * z2];
+    const col = rgb(NETS[net][1]);
+    ent({ id, net, grp: 'wire', info: `${id}：${txt}（${nm(...a)} → ${nm(...b)}）` }, m => {
+      const pts = [];
+      for (let k = 0; k <= 48; k++) {
+        const t = k / 48, [x, z] = at(t);
+        pts.push([x, -BT - 0.7 - (depth - 0.7) * Math.min(1, Math.sin(Math.PI * t) * 3.2), z]);
+      }
+      m.tube(pts, 0.6, col, 0.3, 8);
+      m.sphere([x1, -BT - 0.7, z1], 0.72, COL.copper, 0.7, 0.8);
+      m.sphere([x2, -BT - 0.7, z2], 0.72, COL.copper, 0.7, 0.8);
+    });
+    const [lx, lz] = at([0.5, 0.35, 0.65][wi % 3]);
+    label(id, [lx, -BT - depth - 0.9, lz], { kind: 'wire', side: 'bot', grp: 'wire', id, net, bg: NETS[net][1] });
+  });
+
+  const holeNet = new Map();
+  BARE.forEach(([id, g, net, hs]) => hs.forEach(([c, r]) => holeNet.set(K(c, r), net)));
+  const visible = e => !(e.grp === 'esp' && espMode === 'off') && !(e.grp === 'wire' && !showWire) && !(e.grp === 'bridge' && !showBridge);
+
+  // ---------- 繪圖 ----------
+  function matrices() {
+    proj = M4.persp(FOV, W / H, 4, 1200);
+    const R = M4.mul(M4.rotX(pitch), M4.rotY(yaw));
+    view = M4.mul(M4.trans(0, 0, -dist), M4.mul(R, M4.trans(-target[0], -target[1], -target[2])));
+    nmat = new Float32Array([view[0], view[1], view[2], view[4], view[5], view[6], view[8], view[9], view[10]]);
+    pv = M4.mul(proj, view);
+  }
+  function drawAll(pick) {
+    gl.useProgram(prog);
+    gl.uniformMatrix4fv(U.uP, false, proj);
+    gl.uniformMatrix4fv(U.uV, false, view);
+    gl.uniformMatrix3fv(U.uN, false, nmat);
+    gl.uniform1f(U.uPickMode, pick ? 1 : 0);
+    for (const e of ents) {
+      if (!visible(e)) continue;
+      gl.bindBuffer(gl.ARRAY_BUFFER, e.buf);
+      gl.vertexAttribPointer(A.aP, 3, gl.FLOAT, false, 40, 0);
+      gl.vertexAttribPointer(A.aN, 3, gl.FLOAT, false, 40, 12);
+      gl.vertexAttribPointer(A.aC, 3, gl.FLOAT, false, 40, 24);
+      gl.vertexAttribPointer(A.aS, 1, gl.FLOAT, false, 40, 36);
+      gl.uniform3f(U.uOff, 0, e.grp === 'esp' ? espOff : 0, 0);
+      gl.uniform1f(U.uDim, hl && !e.on ? (e.board ? 0.55 : 1) : 0);
+      gl.uniform1f(U.uHl, hl && e.on ? 1 : 0);
+      gl.uniform1f(U.uTint, hl && e.on && (e.grp === 'bridge' || e.solder) ? 1 : 0);
+      gl.uniform3fv(U.uPick, e.pick);
+      gl.drawArrays(gl.TRIANGLES, 0, e.n);
+    }
+  }
+  function fitDist(k = 1) { const a = W / Math.max(1, H), t = Math.tan(FOV / 2); return Math.max(44 / t, 34 / (t * a)) * k; }
+  function placeLabels() {
+    const s = Math.sin(pitch), showL = document.getElementById('tLabels').checked, near = dist < fitDist() * 0.8;
+    for (const l of lbls) {
+      let ok = l.side === 'top' ? s > 0.06 : s < -0.06;
+      if (ok && l.kind !== 'coord' && !showL) ok = false;
+      if (ok && l.kind === 'pin' && !near) ok = false;
+      if (ok && l.grp === 'esp' && espMode === 'off') ok = false;
+      if (ok && l.grp === 'wire' && !showWire) ok = false;
+      let x = 0, y = 0;
+      if (ok) {
+        const v = M4.xf(pv, [l.p[0], l.p[1] + (l.grp === 'esp' ? espOff : 0), l.p[2], 1]);
+        if (v[3] <= 0.01) ok = false;
+        else {
+          x = (v[0] / v[3] * 0.5 + 0.5) * W; y = (0.5 - v[1] / v[3] * 0.5) * H;
+          if (x < -40 || y < -20 || x > W + 40 || y > H + 20) ok = false;
+        }
+      }
+      if (ok !== l.vis) { l.el.style.display = ok ? '' : 'none'; l.vis = ok; }
+      if (ok) l.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`;
+    }
+  }
+  function render() {
+    if (!W || !H || lost) return;
+    matrices();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    drawAll(false);
+    placeLabels();
+  }
+
+  // ---------- 滑鼠指到什麼（用另一張看不見的畫面，每個物件一種顏色）----------
+  let fb = null, fbTex = null, fbRb = null, fbW = 0, fbH = 0;
+  function ensureFB() {
+    if (fb && fbW === canvas.width && fbH === canvas.height) return;
+    if (!fb) { fb = gl.createFramebuffer(); fbTex = gl.createTexture(); fbRb = gl.createRenderbuffer(); }
+    fbW = canvas.width; fbH = canvas.height;
+    gl.bindTexture(gl.TEXTURE_2D, fbTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, fbW, fbH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST));
+    [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE));
+    gl.bindRenderbuffer(gl.RENDERBUFFER, fbRb);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, fbW, fbH);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fbTex, 0);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, fbRb);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+  function pickAt(x, y) {
+    if (!W || !H || lost) return null;
+    ensureFB(); matrices();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.viewport(0, 0, fbW, fbH);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    drawAll(true);
+    const px = new Uint8Array(4);
+    gl.readPixels(Math.min(fbW - 1, Math.max(0, Math.floor(x * dpr))), Math.min(fbH - 1, Math.max(0, Math.floor(fbH - y * dpr - 1))), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (!px[3]) return null;
+    return ents[px[0] + px[1] * 256 + px[2] * 65536 - 1] || null;
+  }
+  // 畫面上的一點 → 板子表面（看得到的那一面）上的位置
+  function planeHit(x, y) {
+    matrices();
+    const inv = M4.inv(pv);
+    if (!inv) return null;
+    const nx = x / W * 2 - 1, ny = 1 - y / H * 2;
+    const un = z => { const v = M4.xf(inv, [nx, ny, z, 1]); return [v[0] / v[3], v[1] / v[3], v[2] / v[3]]; };
+    const a = un(-1), b = un(1), py = Math.sin(pitch) >= 0 ? 0 : -BT;
+    if (Math.abs(b[1] - a[1]) < 1e-6) return null;
+    const t = (py - a[1]) / (b[1] - a[1]);
+    return t > 0 ? add(a, mul(sub(b, a), t)) : null;
+  }
+  // 往游標（或雙指中間）的位置放大縮小
+  function zoomAt(x, y, k) {
+    const nd = Math.min(500, Math.max(30, dist * k)), p = planeHit(x, y);
+    if (p && Math.abs(p[0]) < 60 && Math.abs(p[2]) < 70) target = add(target, mul(sub(p, target), 1 - nd / dist));
+    dist = nd;
+  }
+  // 指到板子：算出最近的孔
+  function boardHole(x, y) {
+    const p = planeHit(x, y);
+    if (!p) return null;
+    const c = Math.round(p[0] / PITCH + CC), r = Math.round(p[2] / PITCH + CR);
+    if (c < 0 || c >= NC || r < 0 || r >= NR || Math.hypot(p[0] - wx(c), p[2] - wz(r)) > 1.25) return null;
+    return [c, r];
+  }
+  function holeText(c, r) {
+    const o = occ.get(K(c, r)), bn = holeNet.get(K(c, r));
+    const what = o ? `${o.label}${o.net ? '（' + NETS[o.net][0] + '）' : '（不接）'}` : bn ? `錫橋經過（${NETS[bn][0]}）` : '空孔，不用焊';
+    return `<b>${nm(c, r)}</b>　${what}`;
+  }
+  function hoverAt(x, y) {
+    const e = pickAt(x, y);
+    if (e && !e.board) {
+      const key = 'e' + e.idx;
+      if (key === lastKey) return;
+      lastKey = key;
+      if (e.net) { showNet(e.net); info.innerHTML = `<b>${e.info}</b><br>${netText(e.net)}`; }
+      else { highlight(o => o.id === e.id); info.innerHTML = `<b>${e.info}</b>`; }
+      return;
+    }
+    const h = e ? boardHole(x, y) : null;
+    const key = h ? 'h' + h.join(',') : 'none';
+    if (key === lastKey) return;
+    lastKey = key;
+    restore();
+    if (h) info.innerHTML = holeText(h[0], h[1]) + (stepSel ? `<br><span class="sub">步驟：${stepSel.t}</span>` : '');
+  }
+
+  // ---------- 動畫迴圈：有變化才重畫 ----------
+  function req(needRender = true) { if (needRender) dirty = true; if (!queued) { queued = true; requestAnimationFrame(loop); } }
+  function loop() {
+    queued = false;
+    let more = false;
+    if (anim) {
+      const k = Math.min(1, (performance.now() - anim.t0) / anim.dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      const f = anim.from, g = anim.to;
+      yaw = f.yaw + (g.yaw - f.yaw) * e; pitch = f.pitch + (g.pitch - f.pitch) * e; dist = f.dist + (g.dist - f.dist) * e;
+      target = f.target.map((v, i) => v + (g.target[i] - v) * e);
+      if (k < 1) more = true; else anim = null;
+      dirty = true;
+    }
+    const tgt = espMode === 'up' ? 24 : 0;
+    if (Math.abs(espOff - tgt) > 0.05) { espOff += (tgt - espOff) * 0.18; more = true; dirty = true; }
+    else if (espOff !== tgt) { espOff = tgt; dirty = true; }
+    if (dirty) { dirty = false; render(); }
+    if (hoverPos) { const [x, y] = hoverPos; hoverPos = null; hoverAt(x, y); }
+    if (more) req(false);
+  }
+
+  // ---------- 視角 ----------
+  const wrapA = a => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
+  const PRESET = {
+    iso:    () => ({ yaw: -0.5, pitch: 0.95, dist: fitDist(W / H >= 1.2 ? 0.92 : 1.3), target: [0, 3, 4] }),
+    top:    () => ({ yaw: 0, pitch: Math.PI / 2, dist: fitDist(), target: [0, 2, 0] }),
+    bottom: () => ({ yaw: Math.PI, pitch: -Math.PI / 2, dist: fitDist(), target: [0, -3, 0] }),
+  };
+  function goView(name, instant) {
+    curView = PRESET[name] ? name : 'iso'; touched = false;
+    const to = PRESET[curView]();
+    yaw = wrapA(yaw); pitch = wrapA(pitch);
+    to.yaw = yaw + wrapA(to.yaw - yaw);
+    to.pitch = pitch + wrapA(to.pitch - pitch);
+    if (instant || !W) { yaw = to.yaw; pitch = to.pitch; dist = to.dist; target = to.target.slice(); anim = null; }
+    else anim = { t0: performance.now(), dur: 700, from: { yaw, pitch, dist, target: target.slice() }, to };
+    req();
+  }
+  function resize() {
+    const r = canvas.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = r.width; H = r.height;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    if (!touched && !anim) goView(curView, true);
+    req();
+  }
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
+  window.addEventListener('resize', resize);
+
+  // ---------- 操作：拖曳旋轉、滾輪縮放、右鍵／Shift 平移、手機雙指 ----------
+  const ptrs = new Map();
+  let down = null, pinch = null;
+  const rel = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  function pan(dx, dy) {
+    const k = 2 * dist * Math.tan(FOV / 2) / H, R = M4.mul(M4.rotX(pitch), M4.rotY(yaw));
+    target = add(target, add(mul([R[0], R[4], R[8]], -dx * k), mul([R[1], R[5], R[9]], dy * k)));
+  }
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => {
+    canvas.setPointerCapture(e.pointerId);
+    ptrs.set(e.pointerId, rel(e));
+    if (ptrs.size === 1) down = { p: rel(e), moved: false, pan: e.button === 2 || e.shiftKey || e.ctrlKey };
+    if (ptrs.size === 2) {
+      const [a, b] = [...ptrs.values()];
+      pinch = { span: Math.hypot(a[0] - b[0], a[1] - b[1]), mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
+      if (down) down.moved = true;
+    }
+    anim = null;
+    canvas.classList.add('drag');
+  });
+  canvas.addEventListener('pointermove', e => {
+    const p = rel(e);
+    if (!ptrs.has(e.pointerId)) { if (e.pointerType === 'mouse') { hoverPos = p; req(false); } return; }
+    const q = ptrs.get(e.pointerId);
+    ptrs.set(e.pointerId, p);
+    if (ptrs.size === 1 && down) {
+      if (Math.hypot(p[0] - down.p[0], p[1] - down.p[1]) > 4) down.moved = true;
+      if (!down.moved) return;
+      touched = true;
+      const dx = p[0] - q[0], dy = p[1] - q[1];
+      if (down.pan) pan(dx, dy); else { yaw += dx * 0.008; pitch += dy * 0.008; }
+      req();
+    } else if (ptrs.size === 2 && pinch) {
+      const [a, b] = [...ptrs.values()];
+      const span = Math.hypot(a[0] - b[0], a[1] - b[1]), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      touched = true;
+      pan(mid[0] - pinch.mid[0], mid[1] - pinch.mid[1]);
+      if (span > 10) zoomAt(mid[0], mid[1], pinch.span / span);
+      pinch = { span, mid };
+      req();
+    }
+  });
+  const release = e => {
+    if (!ptrs.has(e.pointerId)) return;
+    ptrs.delete(e.pointerId);
+    if (ptrs.size < 2) pinch = null;
+    if (ptrs.size === 0) {
+      canvas.classList.remove('drag');
+      if (down && !down.moved) { const p = rel(e); lastKey = ''; hoverAt(p[0], p[1]); }   // 點一下（手機）＝看那是什麼
+      down = null;
+    }
+  };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
+  canvas.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !ptrs.size) { hoverPos = null; lastKey = ''; restore(); } });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault(); anim = null; touched = true;
+    const p = rel(e), dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;   // 有些滑鼠用「行」當單位
+    zoomAt(p[0], p[1], Math.exp(Math.max(-300, Math.min(300, dy)) * 0.0012));
+    req();
+  }, { passive: false });
+
+  // ---------- 工具列 ----------
+  document.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', () => goView(b.dataset.cam)));
+  document.getElementById('espMode').addEventListener('change', e => { espMode = e.target.value; req(); });
+  document.getElementById('tWire').addEventListener('change', e => { showWire = e.target.checked; req(); });
+  document.getElementById('tBridge').addEventListener('change', e => { showBridge = e.target.checked; req(); });
+
+  if (window.matchMedia && matchMedia('(pointer: coarse)').matches)
+    document.getElementById('hint3d').textContent = '單指旋轉・雙指放大・點一下看名稱';
+  resize();
+  return {
+    highlight(pred) {
+      hl = pred || null;
+      ents.forEach(e => { e.on = !!hl && !e.board && !!hl({ id: e.id || '', net: e.net || '' }); });
+      lbls.forEach(l => l.el.classList.toggle('dim', !!hl && !!(l.id || l.net) && !hl({ id: l.id, net: l.net })));
+      req();
+    },
+    view: name => goView(name),
+    resize,
+    refresh: () => req(),
+    stats: () => ({ ents: ents.length, labels: lbls.length, verts: ents.reduce((s, e) => s + e.n, 0) }),
+  };
+})(); } catch (err) {
+  // 3D 出任何問題都不要影響平面圖和其他內容
+  console.error('3D 預覽初始化失敗：', err);
+  V3 = null;
+  document.getElementById('stage').innerHTML = '<p class="nogl">這台電腦的瀏覽器沒辦法顯示 3D，請改看「平面圖」分頁。</p>';
+}
+
+draw();
+</script>
+</body>
+</html>
