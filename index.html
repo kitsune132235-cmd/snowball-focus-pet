@@ -107,7 +107,7 @@ p { hanging-punctuation: allow-end; }
 .txt a, .txt button, .txt input, .txt .dist { pointer-events: auto; }
 .ch.l .pin { justify-content: flex-start; padding-left: max(var(--pad), calc(50vw - 590px)); }
 .ch.r .pin { justify-content: flex-end; padding-right: max(var(--pad), calc(50vw - 590px)); }
-.ch:nth-child(5) h2, .ch:nth-child(n+9) h2 { font-size: clamp(34px, 3.7vw, 54px); }
+.ch h2 { font-size: clamp(34px, 3.7vw, 54px); }   /* 句子比較長的標題，最後的句號才不會被擠到下一行 */
 .ch h2 + p { margin-top: 20px; color: #2b435c; }
 .ch.dark, .ch.dark h2 + p { color: #fff; }
 .ch.dark h2 + p { color: #cbd6ee; }
@@ -228,7 +228,7 @@ details p { padding: 0 2px 24px; color: var(--soft); max-width: 34em; }
 /* ---------- 收尾：網頁的底色慢慢變成夜空，一天結束 ---------- */
 .end { --g: 640px; position: relative; overflow: hidden; color: #fff; padding-top: calc(var(--g) * .8); background: linear-gradient(var(--snow), #e9ecf8 13%, #cfd2ed 28%, #a0a5d7 46%, #6872b2 64%, #33428a 82%, #0f1b45) 0 0 / 100% var(--g) no-repeat, #0f1b45; }
 .end .in { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 60px; }
-.end h2 { font-size: clamp(46px, 7vw, 104px); }
+.end h2 { font-size: clamp(40px, min(13.4vw, 28px + 5vw), 104px); }
 .cta p { margin: 20px 0 30px; color: #d5dcf2; }
 .cta .go { justify-content: flex-start; margin: 0; }
 .end .btn { background: #fff; color: #1b2a63; }
@@ -298,7 +298,6 @@ footer .in > p + p { padding-top: 8px; }
   .ch .fine { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(20, 38, 59, .16); font-size: 14px; line-height: 1.6; }
   .fine b { font-size: 15px; }
   .ch:nth-child(4) h2 { font-size: clamp(30px, 8.5vw, 56px); }
-  .ch:nth-child(5) h2, .ch:nth-child(n+9) h2 { font-size: clamp(32px, 9.2vw, 56px); }
   .ihead { left: var(--pad); right: var(--pad); top: 74px; width: auto; }
   .ihead h2 { font-size: clamp(31px, 8.8vw, 52px); }
   .ihead p { transition: opacity .3s !important; }
@@ -359,7 +358,7 @@ footer .in > p + p { padding-top: 8px; }
 /* 很矮的手機（iPhone SE 之類）：只留重點，畫面讓給雪糰 */
 @media (max-height: 600px) and (max-aspect-ratio: 1/1) {
   .ch .fine, .lead { display: none; }
-  .ch h2, .act:nth-child(5) h2 { font-size: 30px; }
+  .ch h2 { font-size: 30px; }
 }
 @media (max-height: 640px) and (min-aspect-ratio: 1/1) {
   .fine, .tags button small { display: none; }
@@ -2024,8 +2023,9 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
   const mul = (a, b) => { const r = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) r[i * 4 + j] = a[j] * b[i * 4] + a[4 + j] * b[i * 4 + 1] + a[8 + j] * b[i * 4 + 2] + a[12 + j] * b[i * 4 + 3]; return r; };
   const FOV = 20 * Math.PI / 180, TF = Math.tan(FOV / 2);
   function camera(k, asp) {
-    const yw = k.yaw * Math.PI / 180, pt = k.pitch * Math.PI / 180, d = k.h / 2 / TF, f = [-Math.sin(yw) * Math.cos(pt), Math.cos(yw) * Math.cos(pt), -Math.sin(pt)];   // 視線方向
-    const eye = [k.x - f[0] * d, k.y - f[1] * d, k.z - f[2] * d], r = [Math.cos(yw), Math.sin(yw), 0], u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+    const yw = k.yaw * Math.PI / 180, pt = k.pitch * Math.PI / 180, d = k.h / 2 / TF, tl = (k.tilt || 0) * Math.PI / 180, lean = v => [v[0], v[1] * Math.cos(tl) - v[2] * Math.sin(tl), v[1] * Math.sin(tl) + v[2] * Math.cos(tl)];   // tilt：零件本來就斜著裝，鏡頭跟著斜，看起來才是正的
+    const f = lean([-Math.sin(yw) * Math.cos(pt), Math.cos(yw) * Math.cos(pt), -Math.sin(pt)]);   // 視線方向
+    const eye = [k.x - f[0] * d, k.y - f[1] * d, k.z - f[2] * d], r = lean([Math.cos(yw), Math.sin(yw), 0]), u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
     const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], n = Math.max(40, d - 700), F = d + 700, q = 1 / TF;
     const V = [r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, -dot(r, eye), -dot(u, eye), dot(f, eye), 1];
     const P = [q / asp, 0, 0, 0, 0, q, 0, 0, -k.ox, -k.oy, (F + n) / (n - F), -1, 0, 0, 2 * F * n / (n - F), 0];
@@ -2113,7 +2113,7 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
   }
   const yOf = e => { let y = 0; while (e && !e.classList.contains('pin')) { y += e.offsetTop; e = e.offsetParent; } return y; };   // 在畫面裡的高度（不受動畫位移影響）  // 自動構圖：把一組 3D 點剛好放進那塊空間
   function frame(key, pts, [top, bot], w, cx = .5) {
-    const asp = vw / vh, k = { yaw: key.yaw, pitch: key.pitch, h: 400, x: key.x, y: key.y, z: key.z, ox: 0, oy: 0 }, W = vw * w, H = Math.max(80, bot - top);
+    const asp = vw / vh, k = { yaw: key.yaw, pitch: key.pitch, h: 400, x: key.x, y: key.y, z: key.z, ox: 0, oy: 0, tilt: key.tilt || 0 }, W = vw * w, H = Math.max(80, bot - top);
     for (let n = 0; n < 5; n++) {
       const M = camera(k, asp).M; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of pts) { const [x, y] = toPx(M, p); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
       k.h *= Math.max((x1 - x0) / W, (y1 - y0) / H); if (n) { k.ox += (vw * cx - (x0 + x1) / 2) * 2 / vw; k.oy -= ((top + bot) / 2 - (y0 + y1) / 2) * 2 / vh; }
@@ -2136,7 +2136,7 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
   // 距離那一章的示範：[進度, 公分]
   const WALK = { scroll: [[0, 45], [.22, 45], [.42, 11], [.56, 11], [.82, 96], [1, 96]], play: [[0, 45], [.1, 45], [.27, 11], [.45, 11], [.66, 96], [.84, 96], [1, 45]] };
   const walk = s => { const K = auto ? WALK.play : WALK.scroll; for (let i = 1; i < K.length; i++) if (s <= K[i][0]) return mix(K[i - 1][1], K[i][1], ease((s - K[i - 1][0]) / (K[i][0] - K[i - 1][0]))); return K[K.length - 1][1]; };
-  const lerpCam = (a, b, t) => { const r = {}; for (const k in a) r[k] = mix(a[k], b[k], t); return r; };
+  const lerpCam = (a, b, t) => { const r = {}; for (const k in { ...a, ...b }) r[k] = mix(a[k] || 0, b[k] || 0, t); return r; };
   function target(now) {
     const i = Math.min(N - 1, Math.floor(T)), j = Math.min(N - 1, i + 1), t = RM ? Math.round(T - i) : ease((T - i - .06) / .88), c = lerpCam(FR[i], FR[j], t), l = {};
     for (const k in LOOK[i]) { const p = LOOK[i][k], q = LOOK[j][k]; l[k] = k === 's' ? p.map((v, n) => v.map((w, m) => mix(w, q[n][m], t))) : Array.isArray(p) ? p.map((w, m) => mix(w, q[m], t)) : mix(p, q, t); }
@@ -2289,13 +2289,13 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
   const project = p => toPx(cam.M, p);
   const anchor = (n, a) => { const p = MODEL.parts[n], o = p.off; return [0, 1, 2].map(i => mix(p.lo[i], p.hi[i], a ? a[i] : .5) + o[i] * ease(xNow)); };
 
-  // 看單一零件：[左右角度, 上下角度, 遠近]，角度讓電路板的正面朝向鏡頭
+  // 看單一零件：[左右角度, 上下角度, 遠近, 零件本身傾斜幾度]，角度讓電路板的正面朝向鏡頭
   const ORDER = ['rfid', 'touch', 'dht', 'board', 'screen', 'player', 'led', 'speaker', 'sonar'];   // 跟標籤的順序一樣，決定從哪一邊滑進來
-  const VIEW = { screen: [-20, 8, 2.4], rfid: [-24, 44, 1.75], board: [-26, 46, 1.75], sonar: [-20, 9, 2.6], speaker: [-58, 10, 2.7], dht: [30, 12, 2.7], player: [32, 12, 3.0], led: [-26, -14, 3.6], touch: [-22, -2, 2.7] };
+  const VIEW = { screen: [-20, 8, 2.4], rfid: [-24, 44, 1.75], board: [-26, 46, 1.75], sonar: [-20, 9, 2.6], speaker: [-58, 10, 2.7], dht: [30, 12, 2.7], player: [32, 12, 3.0], led: [-24, 14, 3.6, 45], touch: [-22, 6, 2.7, 18.5] };
   function focus(n, dir) {
     hot = performance.now() + 1500; const now = performance.now(), was = sel, wasCam = selCam, sway = RM ? 0 : Math.sin((now - selT) / 1900) * 8, swap = n && was && n !== was && selK > .45 && !RM;
     if (n && n !== was) selT = now; sel = n; if (!n) { prev = null; return; } const p = MODEL.parts[n], sz = Math.max(...[0, 1, 2].map(i => p.hi[i] - p.lo[i])), c = [0, 1, 2].map(i => (p.lo[i] + p.hi[i]) / 2 + p.off[i]), v = VIEW[n];
-    selCam = { yaw: v[0], pitch: v[1], h: sz * v[2], x: c[0], y: c[1], z: c[2], ox: .3, oy: 0 };
+    selCam = { yaw: v[0], pitch: v[1], tilt: v[3] || 0, h: sz * v[2], x: c[0], y: c[1], z: c[2], ox: .3, oy: 0 };
     // 其他零件沿著畫面往四周滑開，只留下主角（不往鏡頭的方向走，才不會撞到鏡頭）
     const { r, u } = camera(selCam, 1); PARTS.forEach((m, i) => { const q = MODEL.parts[m], d = [0, 1, 2].map(a => (q.lo[a] + q.hi[a]) / 2 + q.off[a] - c[a]), x = d[0] * r[0] + d[1] * r[1] + d[2] * r[2], y = d[0] * u[0] + d[1] * u[1] + d[2] * u[2], l = Math.hypot(x, y) || 1; for (let a = 0; a < 3; a++) goneTo[i * 3 + a] = (r[a] * x + u[a] * y) / l * 330; });
     const box = [0, 1, 2, 3, 4, 5, 6, 7].map(k => [0, 1, 2].map(a => (k >> a & 1 ? p.hi[a] : p.lo[a]) + p.off[a])), tall = vw / vh < 1;
@@ -2400,14 +2400,14 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; float a; if(uK==0) a=smoothstep(1.,.15,
   // 名稱、在哪裡、說明；at：標籤放左邊或右邊；a：拉線指到零件的哪個位置（0~1）
   const INFO = {
     rfid: ['讀卡感應器', '藏在頭頂', '隱身頭頂，隔著外殼也能感應。卡片輕觸，立即辨識身分。', 'l', [.12, .5, .5]],
-    touch: ['觸控感應', '貼在背後', '拍拍背，專注隨時暫停。待機時輕輕一摸，它會用愛心眼回應你。', 'r', [.9, .5, .6]],
-    dht: ['溫濕度', '樹樁背面', '感知環境變化。超過 30 度、太乾或太濕，都會主動提醒你。', 'r', [1, .5, .6]],
-    board: ['ESP32 主板', '樹樁裡面', '運作核心。Wi-Fi、計時、紀錄與整套 App，全由這一塊主板驅動。', 'l', [0, .4, .2]],
-    screen: ['彩色螢幕', '它的臉', '1.8 吋，160 × 128 像素。眼睛、眉毛、倒數和連線用的 QR code 都畫在這裡。', 'r', [1, .1, .5]],
-    player: ['語音模組', '喇叭旁邊', '從記憶卡播放語音。想聽自己錄的聲音，換掉檔案就好。', 'l', [0, .5, .5]],
-    led: ['RGB 燈', '肚子裡面', '外殼在這裡只有 0.6 公釐薄，光會從肚子透出來。藍色等你，綠色專注，紅色找你。', 'r', [.9, .3, .4]],
-    speaker: ['喇叭', '樹樁左邊', '直徑 4 公分。開始、離座、完成都會出聲，晚上自動變小聲。', 'l', [.1, .2, .5]],
-    sonar: ['超音波', '樹樁正面', '一顆發出聲波，一顆聽回音，用時間差算出你坐多遠。', 'r', [.95, 0, .45]]
+    touch: ['觸控感應', '貼在背後', '輕拍背部，專注隨時暫停。待機時摸一摸，它會用愛心眼回應你。', 'r', [.9, .5, .6]],
+    dht: ['溫濕度', '樹樁背面', '溫度、濕度，隨時掌握。超過 30 度、太乾或太濕，主動提醒你。', 'r', [1, .5, .6]],
+    board: ['ESP32 主板', '樹樁裡面', '雙核心處理器，內建 Wi-Fi。計時、紀錄與整套 App，全由它驅動。', 'l', [0, .4, .2]],
+    screen: ['彩色螢幕', '它的臉', '1.8 吋全彩顯示。眼神、倒數、連線用的 QR code，一眼掌握。', 'r', [1, .1, .5]],
+    player: ['語音模組', '喇叭旁邊', '開始、提醒、完成，每個時刻都有專屬語音。支援更換音檔，換上你喜歡的聲音。', 'l', [0, .5, .5]],
+    led: ['RGB 燈', '肚子裡面', '外殼在這裡只有 0.6 公釐，柔和光線從肚子透出。藍色待機，綠色專注，紅色提醒。', 'r', [.9, .3, .4]],
+    speaker: ['喇叭', '樹樁左邊', '40 mm 喇叭，隱身樹樁左側。開始、離座、完成都有提示音，夜間自動降低音量。', 'l', [.1, .2, .5]],
+    sonar: ['超音波', '樹樁正面', '每秒感測 5 次，掌握你與它的距離。太近提醒，離開呼喚，全程沒有鏡頭。', 'r', [.95, 0, .45]]
   };
   const tags = $('tags'), wire = $('wire'), info = $('info'), NSV = 'http://www.w3.org/2000/svg', T = {};
   // 說明有長有短：固定用最長那一段的高度，換零件時 ← → 按鈕才不會被擠上擠下，連按不用移滑鼠
